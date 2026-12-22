@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,21 +9,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full antialiased">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font -- root layout wraps every page, not a single one; matches MVP_DESIGN/README.md's Google Fonts link */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@300;400;500;700&family=Archivo:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="ko" className={`h-full antialiased ${fontVariables}`}>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

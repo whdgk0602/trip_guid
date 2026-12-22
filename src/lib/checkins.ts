@@ -3,6 +3,8 @@ export type Checkin = {
   note: string;
   /** 줄인 JPEG data URL (브라우저에만 저장). 저장 공간이 부족하면 빠질 수 있음 */
   photo?: string;
+  /** 다녀온 시각 (ISO). 도장 날짜에 쓴다 — 예전 기록에는 없음 */
+  at?: string;
 };
 
 type Spot = {
@@ -25,9 +27,13 @@ export function addCheckin(
   spotId: string,
   note: string,
   photo?: string,
+  at?: string,
 ): Checkin[] {
   const withoutSpot = checkins.filter((c) => c.spotId !== spotId);
-  return [...withoutSpot, photo ? { spotId, note, photo } : { spotId, note }];
+  const checkin: Checkin = { spotId, note };
+  if (photo) checkin.photo = photo;
+  if (at) checkin.at = at;
+  return [...withoutSpot, checkin];
 }
 
 export function isRouteComplete(spots: Spot[], checkins: Checkin[]): boolean {
@@ -47,7 +53,9 @@ export function buildTravelogue(
     .map((spot) => {
       const checkin = checkins.find((c) => c.spotId === spot.id);
       if (!checkin) return null;
-      return `${spot.name}에서는 '${checkin.note}'라는 순간을 남겼다.`;
+      return checkin.note
+        ? `${spot.name}에서는 '${checkin.note}'라는 순간을 남겼다.`
+        : `${spot.name}에도 들렀다.`;
     })
     .filter((sentence): sentence is string => sentence !== null)
     .join(" ");
@@ -93,9 +101,12 @@ export function persistCheckinsWithPhotoFallback(
     persistCheckins(storage, anonymousId, routeId, checkins);
     return { saved: checkins, photoDropped: false };
   } catch {
-    const withoutPhoto = checkins.map((c) =>
-      c.spotId === latestSpotId ? { spotId: c.spotId, note: c.note } : c,
-    );
+    const withoutPhoto = checkins.map((c) => {
+      if (c.spotId !== latestSpotId) return c;
+      const { photo: _photo, ...rest } = c;
+      void _photo;
+      return rest;
+    });
     persistCheckins(storage, anonymousId, routeId, withoutPhoto);
     return { saved: withoutPhoto, photoDropped: true };
   }

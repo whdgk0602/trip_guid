@@ -1,0 +1,89 @@
+/* 데일리루트 디자인 토큰 (Tailwind CSS v4 @theme)
+   v3를 쓰신다면 같은 값을 tailwind.config의 theme.extend로 옮기면 돼요. */
+@theme {
+  /* 바탕과 글자 */
+  --color-paper: #F5F6EF;
+  --color-surface: #FFFFFF;
+  --color-mute: #E8ECE3;
+  --color-line: #D5DCD3;
+  --color-ink: #1F3A32;
+  --color-ink-2: #4F625B;
+  --color-ink-3: #5F7068;
+  --color-danger: #B3261E;
+  --color-line-strong: #93A69C;   /* 잠긴 스팟 점선 */
+  --color-route-off: #B9C7BE;     /* 아직 안 간 구간 */
+  --color-control: #7D8F86;       /* 꺼진 토글, 입력창 테두리 */
+  --color-segment: #E1E7DD;       /* 세그먼트, 스켈레톤 */
+
+  /* 노선과 강조. route-bright는 그림 전용, 글자에는 쓰지 않기 */
+  --color-route: #C4401B;
+  --color-route-bright: #F0643A;
+  --color-sun: #FFC845;
+  --color-leaf: #2F7A5B;
+  --color-badge-on: #D8EADD;      --color-badge-on-ink: #1D5A41;
+  --color-badge-off: #E6E9E2;
+  --color-sun-soft: #FFF1C9;      /* 비교표 프리미엄 칸 */
+
+  /* 동네 하늘 */
+  --color-sky-day: #CBE5E6;
+  --color-sky-dusk: #F7B79B;
+  --color-sky-park: #CFE6CF;
+  --color-sky-night: #24405A;
+
+  /* 카테고리: 글자 / 그림 바탕 */
+  --color-cafe: #855312;       --color-cafe-bg: #F7D9B5;
+  --color-food: #A93716;       --color-food-bg: #FBCDBB;
+  --color-park: #23664A;       --color-park-bg: #C3E2CC;
+  --color-landmark: #1B5F70;   --color-landmark-bg: #CBE5E6;
+  --color-culture: #57469A;    --color-culture-bg: #DDD7F0;
+
+  /* 글꼴 */
+  --font-display: var(--font-do-hyeon, "Do Hyeon"), "Apple SD Gothic Neo", sans-serif;
+  --font-sans: var(--font-gothic-a1, "Gothic A1"), "Apple SD Gothic Neo", sans-serif;
+  --font-memo: var(--font-gaegu, "Gaegu"), cursive;
+
+  /* 크기 */
+  --text-display: 44px;     --text-display--line-height: 1.12;
+  --text-display-lg: 92px;  --text-display-lg--line-height: 1.16;
+  --text-title-1: 38px;     --text-title-1--line-height: 1.16;
+  --text-title-1-lg: 56px;  --text-title-1-lg--line-height: 1.16;
+  --text-title-2: 26px;     --text-title-2--line-height: 1.22;
+  --text-title-2-lg: 40px;  --text-title-2-lg--line-height: 1.22;
+  --text-title-3: 22px;     --text-title-3--line-height: 1.2;
+  --text-button: 20px;      --text-button--line-height: 1;
+  --text-body: 16px;        --text-body--line-height: 1.6;
+  --text-story: 17px;       --text-story--line-height: 1.85;
+  --text-label: 14px;       --text-label--line-height: 1.45;
+  --text-caption: 13px;     --text-caption--line-height: 1.4;
+  --text-memo: 20px;        --text-memo--line-height: 1.3;
+
+  /* 간격 기본 단위 4px, 모서리, 그림자 */
+  --spacing: 4px;
+  --radius-field: 12px;
+  --radius-card: 18px;
+  --radius-panel: 22px;
+  --radius-sheet: 28px;
+  --radius-pill: 999px;
+  --shadow-photo: 0 2px 8px rgb(31 58 50 / 0.22);
+}
+
+@layer base {
+  body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); word-break: keep-all; }
+}
+
+/* 움직임. 모두 prefers-reduced-motion에서 멈춘 완성 상태로 보여요 */
+@theme {
+  --animate-stamp: stamp 220ms ease-out both;
+  --animate-draw: draw 900ms ease-out both;
+  --animate-ticket: ticket 400ms ease-out both;
+  --animate-scenery: scenery 16s linear infinite;
+  --animate-bus: bus 700ms ease-in-out infinite;
+  @keyframes stamp { 0% { opacity: 0; scale: 1.6 } 70% { opacity: 1; scale: 0.94 } 100% { scale: 1 } }
+  @keyframes draw { from { stroke-dashoffset: 100 } to { stroke-dashoffset: 0 } }
+  @keyframes ticket { from { transform: translateY(-100%) } to { transform: none } }
+  @keyframes scenery { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+  @keyframes bus { 50% { transform: translateY(-3px) } }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}

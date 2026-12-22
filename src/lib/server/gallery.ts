@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isSceneKey, type CourseMeta } from "@/lib/course";
 import type { Spot } from "./buildCourse";
 import { verifyCourse } from "./courseSignature";
 import type { GalleryRecord, GalleryStore } from "./galleryStore";
@@ -53,6 +54,24 @@ function toSpots(value: unknown): Spot[] | null {
   return spots;
 }
 
+const MAX_STATION = 30;
+
+/** 역명판·풍경 메타 — 없으면 예전 코스. 형식이 틀리면 null */
+function toMeta(course: Record<string, unknown>): CourseMeta | null {
+  const meta: CourseMeta = {};
+  for (const key of ["from", "to"] as const) {
+    const v = course[key];
+    if (v === undefined) continue;
+    if (!isText(v, MAX_STATION)) return null;
+    meta[key] = v;
+  }
+  if (course.scene !== undefined) {
+    if (!isSceneKey(course.scene)) return null;
+    meta.scene = course.scene;
+  }
+  return meta;
+}
+
 export type PublishInput = {
   id: unknown;
   ownerId: unknown;
@@ -74,7 +93,9 @@ export async function publishCourse(
 ): Promise<PublicCourse> {
   const course = input.course as Record<string, unknown> | null;
   const spots = toSpots(course?.spots);
+  const meta = course ? toMeta(course) : null;
   if (
+    !meta ||
     typeof input.id !== "string" ||
     !UUID.test(input.id) ||
     typeof input.ownerId !== "string" ||
@@ -89,7 +110,7 @@ export async function publishCourse(
 
   const title = course.title as string;
   const intro = course.intro as string;
-  if (!verifyCourse({ title, intro, spots }, input.signature, secret)) {
+  if (!verifyCourse({ title, intro, spots, ...meta }, input.signature, secret)) {
     throw new GalleryError("BAD_SIGNATURE");
   }
 
@@ -107,7 +128,7 @@ export async function publishCourse(
       ? new Date(claimed).toISOString()
       : now.toISOString());
 
-  const record: GalleryRecord = { id: input.id, ownerHash, title, intro, spots, createdAt };
+  const record: GalleryRecord = { id: input.id, ownerHash, title, intro, spots, ...meta, createdAt };
   await store.put(record);
   return toPublic(record);
 }
@@ -130,8 +151,8 @@ export async function unpublishCourse(
 }
 
 function toPublic(record: GalleryRecord): PublicCourse {
-  const { id, title, intro, spots, createdAt } = record;
-  return { id, title, intro, spots, createdAt };
+  const { id, title, intro, spots, from, to, scene, createdAt } = record;
+  return { id, title, intro, spots, from, to, scene, createdAt };
 }
 
 export async function listGallery(store: GalleryStore): Promise<PublicCourse[]> {

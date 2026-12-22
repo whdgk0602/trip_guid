@@ -45,6 +45,31 @@ describe("publishCourse", () => {
     expect(await store.get(ID)).toBeNull();
   });
 
+  test("keeps the signed station sign and scene, and rejects tampered ones", async () => {
+    const withMeta = { ...course, from: "망원역", to: "한강공원", scene: "mangwon" };
+    const signed = { course: withMeta, signature: signCourse(withMeta as never, SECRET) };
+
+    const published = await publishCourse(createMemoryStore(), input(signed), SECRET, NOW);
+    expect(published).toMatchObject({ from: "망원역", to: "한강공원", scene: "mangwon" });
+
+    await expect(
+      publishCourse(
+        createMemoryStore(),
+        input({ ...signed, course: { ...withMeta, to: "광고 사이트" } }),
+        SECRET,
+        NOW,
+      ),
+    ).rejects.toMatchObject({ code: "BAD_SIGNATURE" });
+    await expect(
+      publishCourse(
+        createMemoryStore(),
+        input({ ...signed, course: { ...withMeta, scene: "nowhere" } }),
+        SECRET,
+        NOW,
+      ),
+    ).rejects.toMatchObject({ code: "INVALID" });
+  });
+
   test("rejects malformed input", async () => {
     const store = createMemoryStore();
     for (const bad of [

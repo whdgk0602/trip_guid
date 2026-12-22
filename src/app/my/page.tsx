@@ -2,32 +2,39 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SceneArt } from "@/components/CourseCard";
+import { SiteHeader } from "@/components/SiteHeader";
+import { StorageNotice } from "@/components/StorageNotice";
 import { getOrCreateAnonymousId } from "@/lib/anonymousId";
-import {
-  publishToGallery,
-  syncPublicRoutes,
-  unpublishFromGallery,
-} from "@/lib/galleryClient";
+import { toCardCourse } from "@/lib/course";
+import { publishToGallery, syncPublicRoutes, unpublishFromGallery } from "@/lib/galleryClient";
 import {
   filterRoutesByVisibility,
   loadSavedRoutes,
   persistSavedRoutes,
   setSavedRouteVisibility,
+  sortRoutesByNewest,
   type SavedRoute,
+  type Visibility,
   type VisibilityFilter,
 } from "@/lib/savedRoutes";
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(
-    d.getDate(),
-  ).padStart(2, "0")}`;
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
+const FILTERS: { key: VisibilityFilter; label: string }[] = [
+  { key: "all", label: "전체" },
+  { key: "public", label: "공개" },
+  { key: "private", label: "비공개" },
+];
+
 export default function MyPage() {
-  const [routes, setRoutes] = useState<SavedRoute[]>([]);
+  const [routes, setRoutes] = useState<SavedRoute[] | null>(null);
   const [anonymousId, setAnonymousId] = useState("");
   const [filter, setFilter] = useState<VisibilityFilter>("all");
+  const [toast, setToast] = useState("");
 
   useEffect(() => {
     const id = getOrCreateAnonymousId(localStorage);
@@ -39,141 +46,147 @@ export default function MyPage() {
     void syncPublicRoutes(loaded, id);
   }, []);
 
-  function toggleVisibility(id: string) {
-    const route = routes.find((r) => r.id === id);
-    if (!route) return;
-    const nextVisibility = route.visibility === "public" ? "private" : "public";
-    const updated = setSavedRouteVisibility(routes, id, nextVisibility);
-    setRoutes(updated);
-    persistSavedRoutes(localStorage, anonymousId, updated);
-    if (nextVisibility === "public") {
-      void publishToGallery({ ...route, visibility: "public" }, anonymousId);
-    } else {
-      void unpublishFromGallery(id, anonymousId);
+  function applyVisibility(id: string, visibility: Visibility) {
+    setRoutes((current) => {
+      if (!current) return current;
+      const updated = setSavedRouteVisibility(current, id, visibility);
+      persistSavedRoutes(localStorage, anonymousId, updated);
+      return updated;
+    });
+  }
+
+  /** 누르는 즉시 바꾸고, 서버 반영에 실패하면 되돌린 뒤 알려준다 (README 3장) */
+  async function toggleVisibility(route: SavedRoute) {
+    const next: Visibility = route.visibility === "public" ? "private" : "public";
+    applyVisibility(route.id, next);
+    setToast("");
+    const ok =
+      next === "public"
+        ? await publishToGallery({ ...route, visibility: "public" }, anonymousId)
+        : await unpublishFromGallery(route.id, anonymousId);
+    if (!ok) {
+      applyVisibility(route.id, route.visibility);
+      setToast(
+        next === "public"
+          ? route.signature
+            ? "갤러리에 올리지 못했어요. 잠시 후 다시 시도해 주세요."
+            : "예전에 만든 코스라 갤러리에 올릴 수 없어요. 새로 만든 코스부터 공개할 수 있어요."
+          : "비공개로 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.",
+      );
     }
   }
 
-  const visibleRoutes = filterRoutesByVisibility(routes, filter);
-  const publicCount = filterRoutesByVisibility(routes, "public").length;
-  const privateCount = filterRoutesByVisibility(routes, "private").length;
-
-  const filters: { key: VisibilityFilter; label: string; count: number }[] = [
-    { key: "all", label: "전체", count: routes.length },
-    { key: "public", label: "공개", count: publicCount },
-    { key: "private", label: "비공개", count: privateCount },
-  ];
+  const visibleRoutes = routes ? sortRoutesByNewest(filterRoutesByVisibility(routes, filter)) : [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FDFDFB] text-[#26332F]">
-      <header className="flex h-[76px] items-center justify-between border-b border-[rgba(38,51,47,0.1)] px-6 lg:px-14">
-        <Link href="/" className="text-[17px] font-bold tracking-[-.008em]">
-          데일리루트
-        </Link>
-        <div className="flex items-center gap-8 text-[14.5px] text-[#5C6B66]">
-          <Link href="/gallery" className="hover:text-[#E8623C]">
-            갤러리
-          </Link>
-          <span className="font-bold text-[#26332F]">내 코스</span>
-          <Link
-            href="/plan"
-            className="rounded-full border border-[rgba(38,51,47,0.28)] px-[18px] py-[9px] font-bold text-[#26332F]"
-          >
-            프리미엄
-          </Link>
-        </div>
-      </header>
-
-      <main className="flex flex-1 flex-col items-center px-6 py-16 lg:px-0">
-        <div className="flex w-full max-w-[1040px] flex-col gap-7">
-          {routes.length === 0 ? (
-            <div className="flex flex-col items-center gap-4 py-24 text-center">
-              <span className="font-archivo text-[64px] font-semibold text-[#C4D6D0]">
-                00
-              </span>
-              <p className="text-[16px] text-[#5C6B66]">
-                아직 만든 코스가 없어요
-              </p>
+    <div className="flex min-h-screen flex-col bg-paper text-ink">
+      <SiteHeader />
+      <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-[18px] px-4 pt-6 pb-9 lg:gap-7 lg:px-6 lg:pt-8">
+        {routes === null ? null : routes.length === 0 ? (
+          <>
+            <h1 className="px-1 font-display text-title-1 font-normal tracking-[-0.01em] lg:text-title-1-lg">내 코스</h1>
+            <div className="flex flex-col items-center gap-5 lg:mx-auto lg:max-w-[520px]">
+              <img src="/empty.svg" alt="" width={350} height={220} className="w-full max-w-[350px]" />
+              <div className="flex flex-col gap-2 py-1 text-center">
+                <h2 className="font-display text-title-2 font-normal">아직 만든 코스가 없어요</h2>
+                <p className="text-body text-ink-2">오늘 지나온 길 하나면 충분해요.</p>
+              </div>
               <Link
                 href="/"
-                className="mt-2 rounded-[14px] bg-[#26332F] px-6 py-3 font-bold text-white"
+                className="flex min-h-[54px] w-full items-center justify-center rounded-pill bg-route px-[22px] font-display text-button text-white no-underline hover:text-white"
               >
-                첫 코스 만들기
+                코스 만들러 가기
               </Link>
+              <StorageNotice />
             </div>
-          ) : (
-            <>
-              <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-                <div className="flex flex-col gap-2.5">
-                  <h1 className="text-[30px] font-bold tracking-[-.014em] lg:text-[38px]">
-                    내 코스
-                  </h1>
-                  <p className="text-[13.5px] text-[#8B9A94] lg:text-[14px]">
-                    이 기기에만 저장된 목록입니다. 브라우저 데이터를 지우면
-                    복구할 수 없고, 공개한 코스도 더 이상 비공개로 돌릴 수
-                    없어요.
-                  </p>
-                </div>
-                <div className="flex gap-2.5">
-                  {filters.map((f) => (
-                    <button
-                      key={f.key}
-                      onClick={() => setFilter(f.key)}
-                      className={`rounded-full px-4 py-[9px] text-[13.5px] font-bold ${
-                        filter === f.key
-                          ? "bg-[#26332F] text-white"
-                          : "border border-[rgba(38,51,47,0.22)] text-[#5C6B66]"
-                      }`}
-                    >
-                      {f.label} {f.count}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {visibleRoutes.map((route) => (
-                  <div
-                    key={route.id}
-                    className="flex min-h-[190px] flex-col gap-3 rounded-2xl border border-[rgba(38,51,47,0.14)] bg-white p-6"
+          </>
+        ) : (
+          <>
+            <div className="flex flex-col gap-[18px] lg:flex-row lg:items-center lg:justify-between">
+              <h1 className="px-1 font-display text-title-1 font-normal tracking-[-0.01em] lg:text-title-1-lg">내 코스</h1>
+              <div role="group" aria-label="공개 범위로 거르기" className="flex gap-2">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    aria-pressed={filter === f.key}
+                    onClick={() => setFilter(f.key)}
+                    className={`h-11 rounded-[22px] border-2 border-ink px-[18px] text-[15px] font-bold ${
+                      filter === f.key ? "bg-ink text-white" : "text-ink"
+                    }`}
                   >
-                    <button
-                      onClick={() => toggleVisibility(route.id)}
-                      className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-bold tracking-[.06em] ${
-                        route.visibility === "public"
-                          ? "bg-[rgba(46,107,79,0.1)] text-[#2E6B4F]"
-                          : "bg-[rgba(38,51,47,0.08)] text-[#5C6B66]"
-                      }`}
-                    >
-                      {route.visibility === "public" ? "공개" : "비공개"}
-                    </button>
-                    <Link
-                      href={`/my/${route.id}`}
-                      className="text-[19px] leading-[1.4] font-bold tracking-[-.008em] break-words"
-                    >
-                      {route.title}
-                    </Link>
-                    <p className="line-clamp-2 text-[14px] leading-[1.7] text-[#5C6B66]">
-                      {route.spots.map((s) => s.name).join(" · ")}
-                    </p>
-                    <p className="mt-auto text-[13px] text-[#8D9A95]">
-                      {formatDate(route.createdAt)} · 스팟 {route.spots.length}
-                    </p>
-                  </div>
+                    {f.label}
+                  </button>
                 ))}
-                <Link
-                  href="/"
-                  className="flex min-h-[190px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[rgba(38,51,47,0.28)]"
-                >
-                  <span className="font-archivo text-[30px] font-semibold text-[#C4D6D0]">
-                    +
-                  </span>
-                  <span className="text-[15px] font-bold">새 코스 만들기</span>
-                </Link>
               </div>
-            </>
-          )}
-        </div>
+            </div>
+
+            {toast && (
+              <p role="alert" className="rounded-[14px] bg-food-bg px-4 py-3 text-label font-medium text-danger">
+                {toast}
+              </p>
+            )}
+
+            {visibleRoutes.length === 0 ? (
+              <p className="py-10 text-center text-body text-ink-2">
+                {filter === "public" ? "공개한 코스가 없어요." : "비공개 코스가 없어요."}
+              </p>
+            ) : (
+              <ul className="grid gap-3.5 lg:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] lg:gap-6">
+                {visibleRoutes.map((route) => (
+                  <li key={route.id}>
+                    <RouteCard route={route} onToggle={() => void toggleVisibility(route)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <StorageNotice />
+          </>
+        )}
       </main>
     </div>
+  );
+}
+
+function RouteCard({ route, onToggle }: { route: SavedRoute; onToggle: () => void }) {
+  const isPublic = route.visibility === "public";
+  const { scene } = toCardCourse(route);
+  return (
+    <article className="overflow-hidden rounded-[20px] bg-surface">
+      <Link href={`/my/${route.id}`} className="flex text-ink no-underline lg:flex-col">
+        <SceneArt scene={scene} className="w-[120px] shrink-0 lg:aspect-[390/180] lg:w-full" />
+        <span className="flex min-h-[112px] flex-col justify-center gap-2 px-4 py-3.5 lg:min-h-0 lg:px-5 lg:pt-5 lg:pb-4">
+          <span className="font-display text-[21px] leading-[1.25] text-balance">{route.title}</span>
+          <span className="text-label text-ink-3">
+            스팟 {route.spots.length}곳, {formatDate(route.createdAt)}
+          </span>
+        </span>
+      </Link>
+      <div className="flex items-center justify-between border-t-[1.5px] border-line py-1 pr-2.5 pl-4">
+        <span
+          className={`inline-flex h-[26px] items-center rounded-[13px] px-2.5 text-caption font-bold ${
+            isPublic ? "bg-badge-on text-badge-on-ink" : "bg-badge-off text-ink-2"
+          }`}
+        >
+          {isPublic ? "공개" : "비공개"}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isPublic}
+          onClick={onToggle}
+          className="flex min-h-12 items-center gap-2.5 text-label font-medium"
+        >
+          갤러리에 공개
+          <span className={`relative block h-7 w-12 rounded-[14px] ${isPublic ? "bg-leaf" : "bg-control"}`}>
+            <span
+              className={`absolute top-[3px] size-[22px] rounded-pill bg-white transition-[left] ${
+                isPublic ? "left-[23px]" : "left-[3px]"
+              }`}
+            />
+          </span>
+        </button>
+      </div>
+    </article>
   );
 }

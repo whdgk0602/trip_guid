@@ -52,6 +52,14 @@ describe("addCheckin", () => {
   });
 });
 
+describe("addCheckin with date and no memo", () => {
+  test("keeps the visit time and allows an empty memo", () => {
+    expect(addCheckin([], "s1", "", undefined, "2026-12-22T09:00:00.000Z")).toEqual([
+      { spotId: "s1", note: "", at: "2026-12-22T09:00:00.000Z" },
+    ]);
+  });
+});
+
 describe("isRouteComplete", () => {
   test("returns false when no spots have a checkin", () => {
     expect(isRouteComplete(spots, [])).toBe(false);

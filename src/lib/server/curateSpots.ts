@@ -13,7 +13,7 @@ export type SpotSource = {
 
 /**
  * 스팟 카테고리 우선순위. 무료(3개)는 앞의 3개 = 카페·식당·공원,
- * 프리미엄(5개)은 볼거리·문화까지. 카카오는 평점을 주지 않아서
+ * 프리미엄(5개)은 명소·문화까지. 카카오는 평점을 주지 않아서
  * "평점 기준"은 카카오 정확도 순위(sort=accuracy)로 대신한다.
  */
 export const SPOT_SOURCES: SpotSource[] = [
@@ -39,7 +39,7 @@ export const SPOT_SOURCES: SpotSource[] = [
   },
   {
     key: "attraction",
-    label: "볼거리",
+    label: "명소",
     search: { kind: "category", code: "AT4" },
     accept: () => true,
   },

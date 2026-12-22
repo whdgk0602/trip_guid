@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { getLoadingPhaseText } from "./loadingPhase";
+import { getLoadingStep, LOADING_STEPS } from "./loadingPhase";
 
-describe("getLoadingPhaseText", () => {
-  test("shows the searching phase before the switch threshold", () => {
-    expect(getLoadingPhaseText(0)).toBe("주변 장소 찾는 중");
-    expect(getLoadingPhaseText(699)).toBe("주변 장소 찾는 중");
+describe("getLoadingStep", () => {
+  test("advances through the steps over time", () => {
+    expect(getLoadingStep(0)).toBe(0);
+    expect(getLoadingStep(1500)).toBe(1);
+    expect(getLoadingStep(4000)).toBe(2);
   });
 
-  test("shows the building phase at and after the switch threshold", () => {
-    expect(getLoadingPhaseText(700)).toBe("코스 만드는 중");
-    expect(getLoadingPhaseText(5000)).toBe("코스 만드는 중");
+  test("never moves past the last step while waiting for the response", () => {
+    expect(getLoadingStep(60_000)).toBe(LOADING_STEPS.length - 1);
   });
 });

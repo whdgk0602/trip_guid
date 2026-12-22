@@ -1,10 +1,16 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { CourseMeta } from "@/lib/course";
 import type { Spot } from "./buildCourse";
 
-export type SignableCourse = { title: string; intro: string; spots: Spot[] };
+export type SignableCourse = { title: string; intro: string; spots: Spot[] } & CourseMeta;
 
 /** 서명 대상 — 필드 순서를 고정해 클라이언트가 저장했다 돌려보내도 같은 문자열이 되게 */
 function canonical(course: SignableCourse): string {
+  // 리디자인 메타(from/to/scene)는 있을 때만 넣는다 — 예전 서명이 그대로 통과하도록
+  const meta: CourseMeta = {};
+  if (course.from !== undefined) meta.from = course.from;
+  if (course.to !== undefined) meta.to = course.to;
+  if (course.scene !== undefined) meta.scene = course.scene;
   return JSON.stringify({
     title: course.title,
     intro: course.intro,
@@ -15,6 +21,7 @@ function canonical(course: SignableCourse): string {
       description: s.description,
       address: s.address,
     })),
+    ...meta,
   });
 }
 

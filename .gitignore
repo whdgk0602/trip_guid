@@ -42,7 +42,11 @@ yarn-error.log*
 
 # design handoff (reference only, not shipped)
 /MVP_DESIGN
+/dailyroute-handoff
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# oh-my-claudecode 세션 상태 (도구가 폴더마다 만듦)
+.omc/

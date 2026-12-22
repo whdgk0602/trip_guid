@@ -123,7 +123,20 @@ https://trip-guid.vercel.app — GitHub `main` 연동 자동 배포. 이후 API 
   - `.env.local`·`.env.example`·Vercel 3개 환경 반영 + 재배포 (2026-11-13). 운영 실측: 코스 생성 3.6~6.0초(이전 10~11초), 여행기 1.8초(이전 6.4초)
 - [x] `docs/slices/` 02·07·09에 "Phase 1에서 대체됨" 표시, `10-phase1-real-apis.md` 신설
 
+### 8. 리디자인 적용 🟡 (2026-12-23, 로컬 확인 · 미배포)
+디자인 전달물 `dailyroute-handoff/`(gitignore, 참고용) 기준으로 전 화면 교체.
+- [x] 토큰(`src/app/tokens.css`)·글꼴(next/font: Do Hyeon·Gothic A1·Gaegu)·그림(`public/scenes|categories|icons`)·컴포넌트(ShareCard·SpotRoute·StationSign·Stamp + Icon·Modal·SiteHeader·CourseCard)
+- [x] 생성 API: `from`/`to`(역명판)·`scene`(풍경, `pickScene` 단어 규칙) 추가하고 서명에 포함(있을 때만 → 예전 서명 그대로 통과). 무료는 5곳을 찾아 넘치는 칸을 `locked: [{category}]`로만 보냄(이름·주소 미노출)
+- [x] 카테고리 "볼거리" → "명소"(예전 저장분은 화면에서 명소로 표시)
+- [x] 결정(2026-12-23): 저장 기본값 **비공개**, 풍경 규칙 제안대로, 데스크톱 시안 없는 상태는 비슷한 배치 재사용, 갤러리에 원문 미노출
+- [x] 체크인: 메모 없이 "다녀왔어요"만으로 완료, 다녀온 날짜(`at`) 저장 → 도장 날짜
+- [x] 공개 토글: 즉시 반영, 서버 실패 시 되돌리고 안내
+- 확인: 테스트 182개·tsc·lint·build 통과. 피드/스토리 PNG 1080×1350/1920 저장·글꼴 포함(데스크톱 Chrome). 390·768·1024px 가로 스크롤 없음
+- [ ] 아이폰 Safari에서 이미지 저장·공유 창 확인 (README 8장 — 기기 필요)
+- [ ] 배포 후 운영 확인
+
 ### 남은 과제
 PRD의 P0(MVP)와 P2(체크인·AI 여행기)는 모두 운영 반영됨. 선택 개선만 남음:
+- **무료 모델 교체 필요 (2026-12-23 로컬 로그)**: apodex-1.1-mini 404(OpenRouter에서 내려감), ernie-5.5-flash 무료판 종료(404), particle·gemma 429 → 지금은 규칙 기반/템플릿으로만 동작 중. 모델 재측정 후 `OPENROUTER_MODEL` 갱신
 - 무료 모델 상황은 수시로 바뀜 → 주기적으로 모델 순서 재측정
 - 등급·여행기 API의 서버 측 검증 (현재 화면 단위 게이팅, 실제 결제 도입 시 필요)

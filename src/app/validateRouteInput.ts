@@ -1,3 +1,5 @@
+/** 앞뒤 공백을 뺀 길이로 10~300자 (카운터는 입력 그대로 센다) */
 export function isValidRouteInput(text: string): boolean {
-  return text.length >= 10 && text.length <= 300;
+  const length = text.trim().length;
+  return length >= 10 && length <= 300;
 }

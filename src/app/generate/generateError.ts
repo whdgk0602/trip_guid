@@ -23,51 +23,45 @@ export function toGenerateErrorCode(body: unknown): GenerateErrorCode {
 export type GenerateErrorView = {
   title: string;
   description: string;
-  /** 같은 입력으로 다시 시도하면 나아질 수 있는가 (외부 API 장애) */
-  canRetry: boolean;
-  /** 입력 예시 문구를 다시 보여줄지 (feature-spec.md 5장) */
-  showExample: boolean;
+  /** public/ 에러 그림 */
+  art: string;
+  /** 같은 문장으로 다시 시도하면 나아질 수 있는가 (외부 API 장애) — "다시 시도"를 앞에 둔다 */
+  retryFirst: boolean;
 };
 
-export const EXAMPLE_ROUTE_TEXT =
-  "출근길에 대림역에서 2호선 갈아타고 강남역에서 내려요";
-
 export function getGenerateErrorView(code: GenerateErrorCode): GenerateErrorView {
-  switch (code) {
-    case "PLACE_NOT_FOUND":
-      return {
-        title: "장소를 인식하지 못했어요, 다시 입력해주세요",
-        description: "역 이름, 동네, 가게처럼 지도에서 찾을 수 있는 장소를 넣어주세요.",
-        canRetry: false,
-        showExample: true,
-      };
-    case "GEOCODE_FAILED":
-      return {
-        title: "장소 위치를 찾지 못했어요",
-        description: "지명의 철자나 표기를 확인한 뒤 다시 입력해주세요.",
-        canRetry: false,
-        showExample: true,
-      };
-    case "NO_NEARBY_SPOTS":
-      return {
-        title: "주변에서 들를 만한 곳을 찾지 못했어요",
-        description: "근처에 역이나 동네 이름이 있는 다른 경로로 입력해주세요.",
-        canRetry: false,
-        showExample: true,
-      };
-    case "INVALID_INPUT":
-      return {
-        title: "경로를 다시 입력해주세요",
-        description: "10~300자로 입력해주세요.",
-        canRetry: false,
-        showExample: true,
-      };
-    case "UPSTREAM_ERROR":
-      return {
-        title: "코스를 만들지 못했어요",
-        description: "잠시 연결이 불안정했어요. 다시 시도해주세요.",
-        canRetry: true,
-        showExample: false,
-      };
-  }
+  return ERROR_VIEW[code];
 }
+
+const ERROR_VIEW: Record<GenerateErrorCode, GenerateErrorView> = {
+  PLACE_NOT_FOUND: {
+    title: "어디인지 찾지 못했어요",
+    description: "역이나 동네 이름을 하나만 넣어 주셔도 찾기 쉬워요. “성수역에서 서울숲까지”처럼 적어 주세요.",
+    art: "/error-place.svg",
+    retryFirst: false,
+  },
+  GEOCODE_FAILED: {
+    title: "어디인지 찾지 못했어요",
+    description: "지명의 철자나 표기를 확인해 주세요. “성수역에서 서울숲까지”처럼 적으면 찾기 쉬워요.",
+    art: "/error-place.svg",
+    retryFirst: false,
+  },
+  INVALID_INPUT: {
+    title: "문장을 다시 적어 주세요",
+    description: "10자 이상 300자 이하로 적어 주시면 코스를 만들 수 있어요.",
+    art: "/error-place.svg",
+    retryFirst: false,
+  },
+  NO_NEARBY_SPOTS: {
+    title: "이 길엔 아직 담을 곳이 없어요",
+    description: "가까운 역이나 큰길 이름을 넣으면 갈 만한 곳이 나올 수 있어요.",
+    art: "/error-none.svg",
+    retryFirst: false,
+  },
+  UPSTREAM_ERROR: {
+    title: "잠깐 길이 막혔어요",
+    description: "코스를 만드는 중에 문제가 생겼어요. 문장은 그대로 두었으니 다시 시도해 주세요.",
+    art: "/error-temp.svg",
+    retryFirst: true,
+  },
+};

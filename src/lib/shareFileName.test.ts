@@ -23,7 +23,7 @@ describe("buildShareFileName", () => {
   });
 
   test("falls back to a default name when the title becomes empty", () => {
-    expect(buildShareFileName("")).toBe("동네-큐레이터-코스.png");
-    expect(buildShareFileName("///???")).toBe("동네-큐레이터-코스.png");
+    expect(buildShareFileName("")).toBe("데일리루트-코스.png");
+    expect(buildShareFileName("///???")).toBe("데일리루트-코스.png");
   });
 });

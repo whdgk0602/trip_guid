@@ -9,12 +9,6 @@ describe("toGenerateErrorCode", () => {
     expect(toGenerateErrorCode({ error: "NO_NEARBY_SPOTS" })).toBe("NO_NEARBY_SPOTS");
   });
 
-  test("NO_NEARBY_SPOTS asks for a different route", () => {
-    const view = getGenerateErrorView("NO_NEARBY_SPOTS");
-    expect(view.canRetry).toBe(false);
-    expect(view.showExample).toBe(true);
-  });
-
   test("treats anything else as a retryable upstream error", () => {
     expect(toGenerateErrorCode({ error: "WHATEVER" })).toBe("UPSTREAM_ERROR");
     expect(toGenerateErrorCode(null)).toBe("UPSTREAM_ERROR");
@@ -22,25 +16,23 @@ describe("toGenerateErrorCode", () => {
 });
 
 describe("getGenerateErrorView", () => {
-  test("input problems ask for re-entry, not retry", () => {
-    for (const code of ["PLACE_NOT_FOUND", "GEOCODE_FAILED", "INVALID_INPUT"] as const) {
-      const view = getGenerateErrorView(code);
-      expect(view.canRetry).toBe(false);
-      expect(view.showExample).toBe(true);
+  test("input problems lead with fixing the sentence, not retry", () => {
+    for (const code of ["PLACE_NOT_FOUND", "GEOCODE_FAILED", "INVALID_INPUT", "NO_NEARBY_SPOTS"] as const) {
+      expect(getGenerateErrorView(code).retryFirst).toBe(false);
     }
   });
 
-  test("PLACE_NOT_FOUND uses the feature-spec wording", () => {
-    expect(getGenerateErrorView("PLACE_NOT_FOUND").title).toBe(
-      "장소를 인식하지 못했어요, 다시 입력해주세요",
-    );
+  test("each error has its own illustration", () => {
+    expect(getGenerateErrorView("PLACE_NOT_FOUND").art).toBe("/error-place.svg");
+    expect(getGenerateErrorView("NO_NEARBY_SPOTS").art).toBe("/error-none.svg");
+    expect(getGenerateErrorView("UPSTREAM_ERROR").art).toBe("/error-temp.svg");
   });
 
   test("GEOCODE_FAILED mentions spelling", () => {
     expect(getGenerateErrorView("GEOCODE_FAILED").description).toContain("철자");
   });
 
-  test("upstream errors offer retry", () => {
-    expect(getGenerateErrorView("UPSTREAM_ERROR").canRetry).toBe(true);
+  test("upstream errors lead with retry", () => {
+    expect(getGenerateErrorView("UPSTREAM_ERROR").retryFirst).toBe(true);
   });
 });

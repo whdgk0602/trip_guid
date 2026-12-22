@@ -1,4 +1,4 @@
-const DEFAULT_FILE_NAME = "동네-큐레이터-코스.png";
+const DEFAULT_FILE_NAME = "데일리루트-코스.png";
 
 export function buildShareFileName(title: string): string {
   const safe = title

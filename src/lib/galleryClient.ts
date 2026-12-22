@@ -1,7 +1,10 @@
 import type { SavedRoute } from "./savedRoutes";
 
 /** 서버 갤러리의 공개 코스 (GET /api/gallery) */
-export type PublicCourse = Pick<SavedRoute, "id" | "title" | "intro" | "spots" | "createdAt">;
+export type PublicCourse = Pick<
+  SavedRoute,
+  "id" | "title" | "intro" | "spots" | "createdAt" | "from" | "to" | "scene"
+>;
 
 type FetchFn = typeof fetch;
 
@@ -26,7 +29,15 @@ export async function publishToGallery(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ownerId,
-        course: { title: route.title, intro: route.intro, spots: route.spots },
+        // from/to/scene은 서명에 포함돼 있어 그대로 보내야 한다 (예전 코스는 undefined → JSON에서 빠짐)
+        course: {
+          title: route.title,
+          intro: route.intro,
+          spots: route.spots,
+          from: route.from,
+          to: route.to,
+          scene: route.scene,
+        },
         signature: route.signature,
         createdAt: route.createdAt,
       }),

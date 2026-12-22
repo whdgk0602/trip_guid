@@ -30,6 +30,15 @@ describe("toTravelogueInput", () => {
     });
   });
 
+  test("accepts a check-in without a memo and marks it in the prompt", () => {
+    const input = toTravelogueInput({
+      ...body,
+      checkins: [{ spotId: "a", note: "" }, { spotId: "b" }],
+    });
+    expect(input?.stops.map((s) => s.note)).toEqual(["", ""]);
+    expect(buildTravelogueMessages(input!)[1].content).toContain("(메모 없음)");
+  });
+
   test("requires every spot to be checked in", () => {
     expect(toTravelogueInput({ ...body, checkins: body.checkins.slice(0, 1) })).toBeNull();
   });

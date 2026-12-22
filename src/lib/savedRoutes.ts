@@ -1,12 +1,6 @@
-type Spot = {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  address: string;
-};
+import type { CourseMeta, Spot } from "./course";
 
-type Course = {
+type Course = CourseMeta & {
   title: string;
   intro: string;
   spots: Spot[];

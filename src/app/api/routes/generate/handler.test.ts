@@ -67,6 +67,44 @@ describe("POST /api/routes/generate", () => {
     expect(body.requestedSpotCount).toBe(5);
   });
 
+  test("free tier: extra spots come back as locked categories only, without names or addresses", async () => {
+    const buildSpots = vi.fn(async (_p: unknown, count: number) =>
+      spots(count).map((s, i) => (i >= 3 ? { ...s, category: i === 3 ? "공원" : "문화" } : s)),
+    );
+    const body = await (await handlerWith({ buildSpots })(post({ text: TEXT }))).json();
+
+    expect(buildSpots).toHaveBeenCalledWith(places, 5);
+    expect(body.spots).toHaveLength(3);
+    expect(body.locked).toEqual([{ category: "공원" }, { category: "문화" }]);
+    expect(JSON.stringify(body)).not.toContain("장소3");
+    expect(JSON.stringify(body)).not.toContain("장소4");
+  });
+
+  test("free tier: only the spots that actually exist are locked", async () => {
+    const body = await (
+      await handlerWith({ buildSpots: async () => spots(4) })(post({ text: TEXT }))
+    ).json();
+    expect(body.spots).toHaveLength(3);
+    expect(body.locked).toHaveLength(1);
+  });
+
+  test("premium tier has no locked spots", async () => {
+    const body = await (await handlerWith()(post({ text: TEXT, tier: "premium" }))).json();
+    expect(body.locked).toEqual([]);
+  });
+
+  test("adds the station sign (from → to) and a scene picked from the text", async () => {
+    const body = await (await handlerWith()(post({ text: TEXT }))).json();
+    expect(body).toMatchObject({ from: "대림역", to: "강남역", scene: "daelim" });
+
+    const single = await (
+      await handlerWith({ resolvePlaces: async () => [places[0]] })(
+        post({ text: "대림역 근처에서 밤에 산책해요" }),
+      )
+    ).json();
+    expect(single).toMatchObject({ from: "대림역", to: "한 바퀴", scene: "euljiro" });
+  });
+
   test("passes through fewer spots when the area is sparse", async () => {
     const body = await (
       await handlerWith({ buildSpots: async () => spots(2) })(post({ text: TEXT }))
@@ -102,6 +140,9 @@ describe("POST /api/routes/generate", () => {
       title: body.title,
       intro: body.intro,
       spots: body.spots,
+      from: "대림역",
+      to: "강남역",
+      scene: "daelim",
     });
     expect(body.signature).toBe("abc");
   });

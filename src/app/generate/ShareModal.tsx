@@ -2,137 +2,117 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { toPng } from "html-to-image";
+import { Icon } from "@/components/Icon";
+import { Modal, ModalHeader } from "@/components/Modal";
+import { CARD, ShareCard, type Ratio } from "@/components/ShareCard";
+import type { CardCourse } from "@/lib/course";
+import { saveCard } from "@/lib/saveCard";
 import { buildShareFileName } from "@/lib/shareFileName";
 import type { Tier } from "@/lib/tier";
 
-type Spot = {
-  id: string;
-  name: string;
-};
-
-type ShareCourse = {
-  title: string;
-  spots: Spot[];
-};
+const PREVIEW_H = 400;
+/** 이미지 변환이 멈추는 경우가 있어 안전장치 */
+const SAVE_TIMEOUT_MS = 10_000;
 
 export default function ShareModal({
   course,
   tier,
   onClose,
 }: {
-  course: ShareCourse;
+  course: CardCourse;
   tier: Tier;
   onClose: () => void;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [hasFailed, setHasFailed] = useState(false);
+  const [ratio, setRatio] = useState<Ratio>("feed");
+  const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
+  const watermark = tier !== "premium";
+  const scale = PREVIEW_H / CARD[ratio].h;
 
-  async function handleSaveImage() {
-    if (!cardRef.current || isSaving) return;
-    setIsSaving(true);
-    setHasFailed(false);
+  async function handleSave() {
+    if (!cardRef.current || status === "saving") return;
+    setStatus("saving");
     try {
-      // Google Fonts is loaded cross-origin via a <link> tag (not next/font),
-      // so html-to-image can't read its cssRules to embed the fonts — that
-      // CORS failure would otherwise hang the export. skipFonts avoids it.
-      // A timeout is still needed as a safety net: image decoding during
-      // canvas conversion has been observed to stall indefinitely.
-      const dataUrl = await Promise.race([
-        toPng(cardRef.current, { skipFonts: true }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("timed out")), 8000),
-        ),
+      await Promise.race([
+        saveCard(cardRef.current, buildShareFileName(course.title)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timed out")), SAVE_TIMEOUT_MS)),
       ]);
-      const link = document.createElement("a");
-      link.download = buildShareFileName(course.title);
-      link.href = dataUrl;
-      link.click();
+      setStatus("idle");
     } catch (error) {
       console.error("이미지 저장에 실패했어요", error);
-      setHasFailed(true);
-    } finally {
-      setIsSaving(false);
+      setStatus("failed");
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#16332E] text-[#F2FAF6]">
-      <header className="flex h-[76px] items-center justify-between border-b border-[rgba(242,250,246,0.12)] px-6 lg:px-14">
-        <span className="text-[17px] font-bold">공유 카드</span>
-        <button onClick={onClose} className="text-xl leading-none">
-          ✕
-        </button>
-      </header>
-
-      <div className="flex flex-1 flex-col items-center justify-center gap-10 px-6 py-10 lg:flex-row lg:gap-16 lg:px-14">
-        <div
-          ref={cardRef}
-          className="flex w-full max-w-[400px] flex-col rounded-lg bg-[#FDFDFB] p-9 pb-10 text-[#26332F] shadow-[0_26px_60px_rgba(0,0,0,0.4)] lg:h-[500px] lg:w-[400px]"
-        >
-          <span className="font-archivo text-[11px] tracking-[.3em] text-[#E8623C] uppercase">
-            Daily Route
-          </span>
-          <h3 className="mt-7 text-[28px] leading-[1.24] font-bold tracking-[-.014em] break-words lg:text-[36px]">
-            {course.title}
-          </h3>
-          <div className="mt-6 h-px bg-[rgba(38,51,47,0.18)]" />
-          <ul className="mt-[22px] flex flex-col gap-[13px]">
-            {course.spots.slice(0, 3).map((spot, i) => (
-              <li key={spot.id} className="flex items-baseline gap-3">
-                <span className="font-archivo text-[13px] font-semibold text-[#E8623C]">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className="text-[16px] font-medium break-words">
-                  {spot.name}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {tier !== "premium" && (
-            <div className="mt-auto flex justify-end pt-6">
-              <span className="rounded-full border border-[rgba(38,51,47,0.18)] px-[10px] py-[5px] text-[11px] font-bold text-[#93A69F]">
-                데일리루트로 만듦
-              </span>
-            </div>
-          )}
+    <Modal title="공유 카드 만들기" onClose={onClose} wide>
+      <div className="flex flex-col gap-[18px] lg:flex-row lg:gap-11">
+        <div className="lg:hidden">
+          <ModalHeader title="공유 카드" onClose={onClose} />
         </div>
 
-        <div className="flex w-full max-w-[360px] flex-col gap-5">
-          <h2 className="text-[22px] font-bold tracking-[-.008em] lg:text-[26px]">
-            카드로 저장하기
-          </h2>
-          <p className="text-[14px] leading-[1.8] text-[#9EB4AD] lg:text-[15px]">
-            이미지로 내려받아 공유할 수 있어요.
-          </p>
-          <button
-            onClick={handleSaveImage}
-            disabled={isSaving}
-            className="rounded-[13px] bg-[#F2FAF6] py-[17px] text-center text-[15.5px] font-bold text-[#26332F] disabled:opacity-60"
+        <div className="flex h-[400px] items-center justify-center lg:order-first lg:h-auto lg:items-start">
+          <div
+            className="relative overflow-hidden rounded-[10px]"
+            style={{ width: CARD[ratio].w * scale, height: PREVIEW_H }}
           >
-            {isSaving ? "저장 중..." : "이미지 저장"}
-          </button>
-          {hasFailed && (
-            <p className="text-sm text-[#F2A9A0]">
-              이미지 저장에 실패했어요. 다시 시도해주세요.
-            </p>
-          )}
-          {tier !== "premium" && (
-            <div className="flex flex-col gap-[10px] rounded-xl border border-[rgba(63,191,163,0.35)] bg-[rgba(63,191,163,0.14)] p-[18px]">
-              <p className="text-[14px] leading-[1.7] text-[#C0E7DA]">
-                워터마크 없이 저장하려면 프리미엄이 필요해요.
-              </p>
-              <Link
-                href="/plan"
-                className="text-[14px] font-bold text-[#3FBFA3]"
-              >
-                프리미엄 보기 →
-              </Link>
+            {/* 축소는 바깥에만 — ShareCard 자체는 원본 크기로 그려야 저장 크기가 맞는다 */}
+            <div style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
+              <ShareCard ref={cardRef} course={course} ratio={ratio} watermark={watermark} />
             </div>
-          )}
+          </div>
+        </div>
+
+        <div className="flex flex-1 flex-col gap-[18px]">
+          <div className="hidden flex-col gap-4 lg:flex">
+            <ModalHeader title="공유 카드" onClose={onClose} />
+            <p className="text-body text-ink-2">인스타그램에 바로 올릴 수 있는 이미지로 저장해요.</p>
+          </div>
+          <div role="group" aria-label="카드 비율" className="grid grid-cols-2 rounded-[26px] bg-segment p-1">
+            {(
+              [
+                ["feed", "피드 4:5"],
+                ["story", "스토리 9:16"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={ratio === value}
+                onClick={() => setRatio(value)}
+                className={`h-11 rounded-[22px] text-[15px] font-bold ${ratio === value ? "bg-surface" : ""}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-[18px] lg:mt-auto">
+            {watermark && (
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-sun py-1.5 pr-1.5 pl-4 text-label font-medium">
+                <span>아래쪽 워터마크 없이 저장하고 싶다면</span>
+                <Link href="/plan" className="flex min-h-11 items-center px-2.5 font-bold underline underline-offset-4">
+                  프리미엄
+                </Link>
+              </div>
+            )}
+            {status === "failed" && (
+              <p role="alert" className="text-label font-medium text-danger">
+                이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={status === "saving"}
+              className="flex min-h-[54px] items-center justify-center gap-2 rounded-pill bg-route font-display text-button text-white disabled:opacity-70"
+            >
+              <Icon name="down" />
+              {status === "saving" ? "이미지 만드는 중…" : "이미지로 저장하기"}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

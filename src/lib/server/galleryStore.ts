@@ -1,3 +1,4 @@
+import type { CourseMeta } from "@/lib/course";
 import type { Spot } from "./buildCourse";
 import { UpstreamError, type FetchFn } from "./llm";
 
@@ -9,7 +10,7 @@ export type GalleryRecord = {
   intro: string;
   spots: Spot[];
   createdAt: string;
-};
+} & CourseMeta;
 
 export interface GalleryStore {
   get(id: string): Promise<GalleryRecord | null>;
