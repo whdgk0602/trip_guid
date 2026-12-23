@@ -71,6 +71,17 @@ describe("buildSpots", () => {
     expect(spots).toHaveLength(3);
   });
 
+  test("widens the search when the nearby spots are all the same kind", async () => {
+    const food = candidates(5).map((c) => ({ ...c, sourceKey: "food" }));
+    const far = ["cafe", "park", "culture"].map((sourceKey) => ({ ...food[0], id: sourceKey, sourceKey }));
+    const search = vi.fn().mockResolvedValueOnce(food).mockResolvedValueOnce([...far, ...food]);
+
+    const spots = await buildSpots([place("노원역")], 5, { search });
+
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(new Set(spots.map((s) => s.category)).size).toBe(4);
+  });
+
   test("returns what it has after the largest radius", async () => {
     const search = vi.fn(async () => candidates(2));
 
@@ -78,6 +89,13 @@ describe("buildSpots", () => {
 
     expect(spots).toHaveLength(2);
     expect(search).toHaveBeenCalledTimes(3);
+  });
+
+  test("keeps the photo when the place has one", async () => {
+    const photo = { url: "https://a/b.jpg", source: "tourapi" as const, credit: "한국관광공사", canExport: true };
+    const search = vi.fn(async () => candidates(1).map((c) => ({ ...c, photo })));
+
+    expect((await buildSpots([place("강남역")], 1, { search }))[0].photo).toEqual(photo);
   });
 
   test("maps spots to the result schema with a template description", async () => {

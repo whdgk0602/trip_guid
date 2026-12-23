@@ -21,7 +21,7 @@ export function SpotList({ spots, locked = [] }: { spots: Spot[]; locked?: Locke
               <div className="mt-2.5">
                 <SpotPhoto spot={s} />
               </div>
-              <p className="mt-1.5 text-body">{s.description}</p>
+              {s.description && <p className="mt-1.5 text-body">{s.description}</p>}
               {s.address && <p className="mt-0.5 text-meta text-text-mute">{s.address}</p>}
             </div>
           </li>

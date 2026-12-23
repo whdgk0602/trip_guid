@@ -1,28 +1,28 @@
+import type { Spot } from "@/lib/course";
 import { selectSpots, SPOT_SOURCES, type Candidate } from "./curateSpots";
 import type { GeoPlace } from "./kakao";
 
 /** 반경을 넓혀가며 재검색 (feature-spec.md 5장 "주변 장소 부족") */
 export const SEARCH_RADII_M = [500, 1000, 2000];
 const MAX_ANCHORS = 3;
+/** 식당만 네 곳인 코스가 되지 않게, 이만큼 종류가 모일 때까지 반경을 넓힌다 */
+const MIN_KINDS = 4;
 
-export type Spot = {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  address: string;
-};
+export type { Spot };
+
+/** 문구를 쓸 때 필요한 것은 사용자가 적은 지명뿐 — 카카오 응답은 넘기지 않는다 */
+export type RoutePoint = Pick<GeoPlace, "query">;
 
 export type SearchNearby = (anchors: GeoPlace[], radiusM: number) => Promise<Candidate[]>;
 
-/** 검색 기준점: 지명이 많으면 출발·중간·도착 3곳만 (카카오 호출 수 제한) */
+/** 검색 기준점: 지명이 많으면 출발·중간·도착 3곳만 (API 호출 수 제한) */
 export function pickAnchors(places: GeoPlace[]): GeoPlace[] {
   if (places.length <= MAX_ANCHORS) return places;
   return [places[0], places[Math.floor(places.length / 2)], places[places.length - 1]];
 }
 
 /** FR-4(AI 텍스트 생성) 연동 전까지 쓰는 제목/소개 템플릿 */
-export function templateCourseText(places: GeoPlace[]): { title: string; intro: string } {
+export function templateCourseText(places: RoutePoint[]): { title: string; intro: string } {
   const first = places[0].query;
   const last = places[places.length - 1].query;
   if (places.length === 1) {
@@ -46,12 +46,13 @@ function toSpot(candidate: Candidate, anchors: GeoPlace[]): Spot {
     category: label,
     description: `${anchor} 근처의 ${candidate.categoryDetail}.`,
     address: candidate.address,
+    ...(candidate.photo && { photo: candidate.photo }),
   };
 }
 
 /**
  * 경로 지점 주변 실제 장소로 스팟 `count`개 구성 (FR-3).
- * 부족하면 반경을 넓히고, 최대 반경에서도 부족하면 찾은 만큼만 반환한다.
+ * 개수나 종류가 부족하면 반경을 넓히고, 최대 반경에서도 부족하면 찾은 만큼만 반환한다.
  */
 export async function buildSpots(
   places: GeoPlace[],
@@ -63,12 +64,13 @@ export async function buildSpots(
   const anchorNames = new Set(places.flatMap((p) => [p.name, p.query]));
 
   let best: Candidate[] = [];
+  const candidates: Candidate[] = [];
   for (const radius of SEARCH_RADII_M) {
-    const candidates = (await search(anchors, radius)).filter(
-      (c) => !anchorNames.has(c.name),
-    );
+    // 넓힌 반경에서 새로 나온 곳은 뒤에 붙인다 — 가까운 곳이 먼저 뽑히게 (중복은 selectSpots가 거른다)
+    candidates.push(...(await search(anchors, radius)).filter((c) => !anchorNames.has(c.name)));
     best = selectSpots(candidates, count);
-    if (best.length >= count) break;
+    const kinds = new Set(best.map((c) => c.sourceKey)).size;
+    if (best.length >= count && kinds >= Math.min(count, MIN_KINDS)) break;
   }
   return best.map((c) => toSpot(c, anchors));
 }

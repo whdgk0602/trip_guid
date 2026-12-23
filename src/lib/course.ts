@@ -17,13 +17,23 @@ export function isSceneKey(value: unknown): value is SceneKey {
   return typeof value === "string" && (SCENE_KEYS as string[]).includes(value);
 }
 
+/**
+ * 관광공사(TourAPI) 장소 ID 앞에 붙는 말. 이것이 없는 스팟은 카카오에서 받은 예전 데이터라
+ * 저장하거나 갤러리에 올릴 수 없다.
+ */
+export const TOUR_ID_PREFIX = "tour-";
+
+export function isTourSpot(spot: { id: string }): boolean {
+  return spot.id.startsWith(TOUR_ID_PREFIX);
+}
+
 export type SpotPhoto = {
   url: string;
   source: "user" | "tourapi" | "google";
   /** 화면에 그대로 보여줄 출처. 사용자가 찍은 사진은 빈 문자열 */
   credit: string;
   creditUrl?: string;
-  /** 공유 카드(PNG)에 넣어도 되는 사진인지. 이용 조건을 확인한 경우에만 true, 구글은 항상 false */
+  /** 자르거나 합쳐도 되는 사진인지(공유 카드, 목록 썸네일). 변경 금지(공공누리 3유형)는 false */
   canExport: boolean;
 };
 
@@ -33,7 +43,6 @@ export type Spot = {
   category: string;
   description: string;
   address: string;
-  /** 화면에서만 붙이는 값. 저장·서명·갤러리 게시에는 들어가지 않는다 */
   photo?: SpotPhoto;
 };
 
@@ -78,4 +87,10 @@ export function courseSummary(course: { from?: string; spots: unknown[] }): stri
 export function splitTitle(title: string): string[] {
   const m = title.match(/^(.+?,)\s*(.+)$/);
   return m ? [m[1], m[2]] : [title];
+}
+
+/** 목록 카드의 대표 사진. 자를 수 있는 사진을 먼저 쓴다 */
+export function coverPhoto(spots: Spot[]): SpotPhoto | undefined {
+  const photos = spots.flatMap((s) => (s.photo ? [s.photo] : []));
+  return photos.find((p) => p.canExport) ?? photos[0];
 }

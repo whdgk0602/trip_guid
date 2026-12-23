@@ -112,7 +112,7 @@ export default function GalleryPage() {
                   }}
                   className="block w-full text-left"
                 >
-                  <CourseCard title={c.title} summary={courseSummary(c)} imageClass="h-[176px] lg:h-[200px]" />
+                  <CourseCard title={c.title} summary={courseSummary(c)} spots={c.spots} imageClass="h-[176px] lg:h-[200px]" />
                 </button>
               </li>
             ))}

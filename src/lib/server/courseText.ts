@@ -1,5 +1,4 @@
-import { templateCourseText, type Spot } from "./buildCourse";
-import type { GeoPlace } from "./kakao";
+import { templateCourseText, type RoutePoint, type Spot } from "./buildCourse";
 import {
   chatCompletion,
   parseJsonFromLlm,
@@ -34,7 +33,7 @@ const SYSTEM_PROMPT = `동네 산책 코스의 제목, 소개, 장소 설명을 
 
 JSON만 출력: {"title": "...", "intro": "...", "spots": [{"id": "<주어진 id>", "description": "..."}]}`;
 
-export function buildCourseTextMessages(places: GeoPlace[], spots: Spot[]): ChatMessage[] {
+export function buildCourseTextMessages(places: RoutePoint[], spots: Spot[]): ChatMessage[] {
   const route = places.map((p) => p.query).join(" → ");
   const spotLines = spots
     .map((s) =>
@@ -79,7 +78,7 @@ export function parseCourseText(raw: string, spots: Spot[]): GeneratedCourseText
 
 /** 생성 결과를 코스에 입히고, 빠진 부분은 템플릿으로 채운다 */
 export function composeCourse(
-  places: GeoPlace[],
+  places: RoutePoint[],
   spots: Spot[],
   generated: GeneratedCourseText | null,
 ): Course {
@@ -96,7 +95,7 @@ export function composeCourse(
 
 /** LLM으로 코스 텍스트 생성 (FR-4). 응답이 형식에 안 맞으면 UpstreamError — 캐시되지 않게 */
 export async function generateCourseText(
-  places: GeoPlace[],
+  places: RoutePoint[],
   spots: Spot[],
   options: ChatOptions,
 ): Promise<GeneratedCourseText> {
@@ -108,9 +107,9 @@ export async function generateCourseText(
 
 /** LLM이 안 되면(한도·장애·형식 오류) 템플릿 문구로 코스를 완성한다 — 생성 자체는 실패시키지 않음 */
 export async function writeCourseWithFallback(
-  places: GeoPlace[],
+  places: RoutePoint[],
   spots: Spot[],
-  generate: (places: GeoPlace[], spots: Spot[]) => Promise<GeneratedCourseText>,
+  generate: (places: RoutePoint[], spots: Spot[]) => Promise<GeneratedCourseText>,
 ): Promise<Course> {
   try {
     return composeCourse(places, spots, await generate(places, spots));

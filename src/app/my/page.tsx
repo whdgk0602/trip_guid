@@ -10,6 +10,7 @@ import { StorageNotice } from "@/components/StorageNotice";
 import { container, pageTitle, primaryButton } from "@/components/ui";
 import { getOrCreateAnonymousId } from "@/lib/anonymousId";
 import { loadCheckins } from "@/lib/checkins";
+import { coverPhoto } from "@/lib/course";
 import { publishToGallery, syncPublicRoutes, unpublishFromGallery } from "@/lib/galleryClient";
 import {
   filterRoutesByVisibility,
@@ -141,10 +142,14 @@ export default function MyPage() {
 /** 모바일은 사진 왼쪽·글 오른쪽 한 줄, 데스크톱은 사진 아래 글 */
 function RouteCard({ route, cover, onToggle }: { route: SavedRoute; cover?: string; onToggle: () => void }) {
   const isPublic = route.visibility === "public";
+  const photo = coverPhoto(route.spots);
   return (
     <article className="flex gap-3.5 border-b border-line py-[18px] lg:block lg:border-0 lg:py-0">
       <Link href={`/my/${route.id}`} tabIndex={-1} aria-hidden className="block w-24 shrink-0 lg:w-auto">
-        <CoverImage src={cover} className="h-24 rounded-control lg:h-[230px]" />
+        <CoverImage
+          src={cover ?? photo?.url}
+          contain={!cover && !photo?.canExport}
+          className="h-24 rounded-control lg:h-[230px]" />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col">
         <Link
@@ -156,6 +161,7 @@ function RouteCard({ route, cover, onToggle }: { route: SavedRoute; cover?: stri
         <div className="mt-auto -mb-2.5 flex items-center justify-between gap-2 lg:mb-0">
           <span className="text-caption text-text-mute lg:text-meta">
             {route.spots.length}곳, {formatDate(route.createdAt)}
+            {!cover && photo && <span className="block text-[12px]">사진 {photo.credit}</span>}
           </span>
           <button
             type="button"

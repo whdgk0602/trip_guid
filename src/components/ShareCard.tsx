@@ -53,7 +53,7 @@ export function ShareCard({ course, ratio, watermark, ref }: Props) {
           {photos.map((p, i) => (
             <div key={i} className={`relative min-h-0 ${photos.length === 3 && i === 0 ? "row-span-2" : ""}`}>
               <img
-                src={p.url}
+                src={p.source === "tourapi" ? `/api/photo?src=${encodeURIComponent(p.url)}` : p.url}
                 alt=""
                 crossOrigin="anonymous"
                 onError={() => setFailed((f) => [...f, p.url])}

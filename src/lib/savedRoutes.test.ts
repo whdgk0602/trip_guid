@@ -4,6 +4,8 @@ import {
   filterRoutesByVisibility,
   loadSavedRoutes,
   persistSavedRoutes,
+  removeKakaoPlaces,
+  type SavedRoute,
   setSavedRouteVisibility,
   sortRoutesByNewest,
 } from "./savedRoutes";
@@ -13,7 +15,7 @@ const course = {
   intro: "퇴근길에 만나는...",
   spots: [
     {
-      id: "spot-1",
+      id: "tour-1",
       name: "대림 커피",
       category: "카페",
       description: "조용한 카페",
@@ -162,5 +164,37 @@ describe("loadSavedRoutes", () => {
     persistSavedRoutes(storage, "anon-1", routes);
 
     expect(loadSavedRoutes(storage, "anon-1")).toEqual(routes);
+  });
+});
+
+describe("removeKakaoPlaces", () => {
+  const legacy: SavedRoute = {
+    id: "r1",
+    title: "피피커피 산책",
+    intro: "피피커피에서 쉬어가요",
+    spots: [{ id: "8137", name: "피피커피", category: "카페", description: "피피커피 한 잔", address: "동교로 23" }],
+    from: "망원역",
+    to: "한강공원",
+    signature: "sig",
+    visibility: "public",
+    createdAt: "2026-11-01T00:00:00.000Z",
+  };
+
+  test("erases place details, keeps the spot id and the user's own words", () => {
+    const cleaned = removeKakaoPlaces(legacy);
+    expect(JSON.stringify(cleaned)).not.toMatch(/피피커피|동교로|sig/);
+    expect(cleaned).toMatchObject({ id: "r1", title: "망원역에서 한강공원", visibility: "private" });
+    expect(cleaned.spots[0].id).toBe("8137");
+    expect(removeKakaoPlaces(cleaned)).toEqual(cleaned);
+  });
+
+  test("loading writes the cleaned courses back to the browser", () => {
+    const data = new Map([["routes:me", JSON.stringify([legacy])]]);
+    const storage = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+    };
+    loadSavedRoutes(storage, "me");
+    expect(data.get("routes:me")).not.toContain("피피커피");
   });
 });

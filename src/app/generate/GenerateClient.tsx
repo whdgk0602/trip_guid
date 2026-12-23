@@ -87,7 +87,7 @@ export default function GenerateClient({ text }: { text: string }) {
     if (!course) return;
     const anonymousId = getOrCreateAnonymousId(localStorage);
     const existing = loadSavedRoutes(localStorage, anonymousId);
-    // 응답의 places·locked 등은 저장하지 않는다 — 보여줄 코스와 서명 대상만
+    // 응답의 locked 등은 저장하지 않는다 — 보여줄 코스와 서명 대상만
     const { title, intro, spots, signature, from, to, scene } = course;
     const updated = addSavedRoute(existing, { title, intro, spots, signature, from, to, scene }, visibility);
     persistSavedRoutes(localStorage, anonymousId, updated);

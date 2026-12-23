@@ -9,7 +9,7 @@ const OWNER = "22222222-2222-4222-8222-222222222222";
 const course = {
   title: "강바람 산책",
   intro: "느긋한 퇴근길",
-  spots: [{ id: "k1", name: "Uig", category: "카페", description: "설명", address: "망원로" }],
+  spots: [{ id: "tour-1", name: "Uig", category: "카페", description: "설명", address: "망원로" }],
 };
 
 function req(method: string, body?: unknown) {

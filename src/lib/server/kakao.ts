@@ -1,9 +1,13 @@
-import { SPOT_SOURCES, type Candidate } from "./curateSpots";
 import { UpstreamError, type FetchFn } from "./llm";
 
 const KAKAO_LOCAL_BASE = "https://dapi.kakao.com/v2/local/search";
 const TIMEOUT_MS = 8_000;
 
+/**
+ * 카카오는 지명 → 좌표 변환에만 쓴다. 카카오가 준 값(이름·주소·좌표)은 저장, 캐시, LLM 입력이
+ * 모두 허용되지 않으므로(2026-12-23 확인) 요청을 처리하는 동안만 들고 있는다.
+ * 밖으로 나가도 되는 것은 사용자가 적은 지명인 `query`뿐이다.
+ */
 export type GeoPlace = {
   /** LLM이 추출한 원래 지명 */
   query: string;
@@ -19,9 +23,7 @@ export type GeoPlace = {
 type KakaoOptions = { apiKey: string; fetchFn?: FetchFn };
 
 type KakaoDocument = {
-  id?: string;
   place_name?: string;
-  category_name?: string;
   address_name?: string;
   road_address_name?: string;
   x: string;
@@ -64,7 +66,7 @@ async function searchKakao(
 }
 
 async function kakaoGet(
-  kind: "keyword" | "address" | "category",
+  kind: "keyword" | "address",
   params: Record<string, string>,
   { apiKey, fetchFn = fetch }: KakaoOptions,
 ): Promise<KakaoDocument[]> {
@@ -89,61 +91,6 @@ async function kakaoGet(
 
   const data = await response.json().catch(() => null);
   return Array.isArray(data?.documents) ? data.documents : [];
-}
-
-const NEARBY_SIZE = "10";
-
-/** 작은 놀이터형 "OO어린이공원"보다 큰 공원을 앞에 둔다 (정렬은 안정적) */
-function parkRank(name: string): number {
-  return name.includes("어린이공원") ? 1 : 0;
-}
-
-/**
- * 각 경로 지점(anchor) 주변을 SPOT_SOURCES 카테고리별로 검색해 후보 목록을 만든다.
- * anchor × 카테고리 조합을 병렬 호출 (최대 3 × 5 = 15회).
- */
-export async function searchNearbyCandidates(
-  anchors: GeoPlace[],
-  radiusM: number,
-  options: KakaoOptions,
-): Promise<Candidate[]> {
-  const jobs = anchors.flatMap((anchor, anchorIndex) =>
-    SPOT_SOURCES.map(async (source) => {
-      const params: Record<string, string> = {
-        x: String(anchor.x),
-        y: String(anchor.y),
-        radius: String(radiusM),
-        size: NEARBY_SIZE,
-        sort: "accuracy",
-      };
-      const docs =
-        source.search.kind === "category"
-          ? await kakaoGet("category", { ...params, category_group_code: source.search.code }, options)
-          : await kakaoGet("keyword", { ...params, query: source.search.query }, options);
-
-      const accepted = docs
-        .filter((doc) => doc.id && doc.place_name)
-        .filter((doc) =>
-          source.accept({ place_name: doc.place_name!, category_name: doc.category_name ?? "" }),
-        );
-      if (source.key === "park") {
-        accepted.sort((a, b) => parkRank(a.place_name!) - parkRank(b.place_name!));
-      }
-
-      return accepted.map(
-        (doc): Candidate => ({
-          id: doc.id!,
-          name: doc.place_name!,
-          sourceKey: source.key,
-          categoryDetail: (doc.category_name ?? source.label).split(">").pop()!.trim(),
-          address: doc.road_address_name || doc.address_name || "",
-          anchorIndex,
-        }),
-      );
-    }),
-  );
-
-  return (await Promise.all(jobs)).flat();
 }
 
 /** "연남동", "성수동1가", "마포구" 같은 행정구역명인지 */

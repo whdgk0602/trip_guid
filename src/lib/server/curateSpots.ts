@@ -1,68 +1,32 @@
-/** 카카오 로컬 검색 결과 중 큐레이션 판단에 쓰는 필드 */
-export type KakaoPlaceLike = { place_name: string; category_name: string };
+import type { SpotPhoto } from "@/lib/course";
 
 export type SpotSource = {
   key: string;
-  /** 결과 화면 카테고리 칩에 표시되는 이름 */
+  /** 결과 화면에 표시되는 카테고리 이름 */
   label: string;
-  search:
-    | { kind: "category"; code: string }
-    | { kind: "keyword"; query: string };
-  accept: (doc: KakaoPlaceLike) => boolean;
 };
 
 /**
  * 스팟 카테고리 우선순위. 무료(3개)는 앞의 3개 = 카페·식당·공원,
- * 프리미엄(5개)은 명소·문화까지. 카카오는 평점을 주지 않아서
- * "평점 기준"은 카카오 정확도 순위(sort=accuracy)로 대신한다.
+ * 프리미엄(5개)은 명소·문화까지. 어떤 장소가 어느 카테고리인지는 tourapi.ts의 분류표가 정한다.
  */
 export const SPOT_SOURCES: SpotSource[] = [
-  {
-    key: "cafe",
-    label: "카페",
-    search: { kind: "category", code: "CE7" },
-    // CE7에 만화카페·보드카페가 섞여 나옴
-    accept: (doc) => doc.category_name.startsWith("음식점 > 카페"),
-  },
-  {
-    key: "food",
-    label: "식당",
-    search: { kind: "category", code: "FD6" },
-    accept: () => true,
-  },
-  {
-    key: "park",
-    label: "공원",
-    // 카카오에 공원 카테고리 코드가 없어 키워드 검색 — "OO공원점" 편의점 등 제외
-    search: { kind: "keyword", query: "공원" },
-    accept: (doc) => doc.category_name.includes("> 공원"),
-  },
-  {
-    key: "attraction",
-    label: "명소",
-    search: { kind: "category", code: "AT4" },
-    accept: () => true,
-  },
-  {
-    key: "culture",
-    label: "문화",
-    search: { kind: "category", code: "CT1" },
-    accept: () => true,
-  },
+  { key: "cafe", label: "카페" },
+  { key: "food", label: "식당" },
+  { key: "park", label: "공원" },
+  { key: "attraction", label: "명소" },
+  { key: "culture", label: "문화" },
 ];
 
-export function isAcceptable(source: SpotSource, doc: KakaoPlaceLike): boolean {
-  return source.accept(doc);
-}
-
 export type Candidate = {
-  /** 카카오 장소 ID */
+  /** `tour-` + 관광공사 콘텐츠 ID */
   id: string;
   name: string;
   sourceKey: string;
-  /** 카카오 카테고리의 마지막 단계 (예: "커피전문점") */
+  /** 설명 문구에 쓰는 세부 종류 (예: "베이커리") */
   categoryDetail: string;
   address: string;
+  photo?: SpotPhoto;
   /** 어느 경로 지점(anchor) 주변에서 찾았는지 — 경로 순서 */
   anchorIndex: number;
 };
@@ -72,7 +36,7 @@ export type Candidate = {
  * 1) 카테고리가 겹치지 않게 SPOT_SOURCES 순서대로 하나씩
  * 2) 카테고리가 모자라면 같은 카테고리에서 추가
  * 3) 경로 지점을 돌아가며 골라 코스가 한쪽에 몰리지 않게 하고, 결과는 경로 순서로 정렬
- * 후보는 카카오 정확도 순으로 들어온다고 가정하고 앞쪽을 우선한다.
+ * 후보는 추천 순서(사진 있는 곳, 가까운 순)로 들어온다고 가정하고 앞쪽을 우선한다.
  */
 export function selectSpots(candidates: Candidate[], count: number): Candidate[] {
   const seen = new Set<string>();

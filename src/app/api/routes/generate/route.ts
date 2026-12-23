@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { buildSpots, type Spot } from "@/lib/server/buildCourse";
+import { buildSpots, type RoutePoint, type Spot } from "@/lib/server/buildCourse";
 import { signCourse } from "@/lib/server/courseSignature";
 import {
   composeCourse,
@@ -8,10 +8,11 @@ import {
   type Course,
 } from "@/lib/server/courseText";
 import { extractPlaceNames, extractWithFallback } from "@/lib/server/extractPlaceNames";
-import { geocodePlace, searchNearbyCandidates, type GeoPlace } from "@/lib/server/kakao";
+import { geocodePlace } from "@/lib/server/kakao";
 import { parseModelList, UpstreamError } from "@/lib/server/llm";
 import { resolveRoutePlaces } from "@/lib/server/resolveRoutePlaces";
 import { ruleBasedPlaceNames } from "@/lib/server/ruleBasedPlaceNames";
+import { createTourSearch } from "@/lib/server/tourapi";
 import { createGenerateHandler } from "./handler";
 
 const EXTRACT_CACHE_SECONDS = 60 * 60 * 24 * 30;
@@ -48,10 +49,11 @@ const cachedLlmExtract = unstable_cache(
 /**
  * 같은 경로·같은 스팟 조합의 코스 텍스트 재사용 (NFR-5). 인자(places, spots)가 캐시 키에 포함되고,
  * 형식이 안 맞는 응답은 generateCourseText가 throw하므로 캐시되지 않는다.
- * 프롬프트를 바꾸면 키 버전을 올릴 것 (v2: 해요체·이름 기반 메뉴 추측 금지, 2026-11-13).
+ * 인자에 카카오 응답이 섞이면 캐시에 저장되므로 지명(query)만 받는다.
+ * 프롬프트를 바꾸면 키 버전을 올릴 것 (v3: 장소 출처를 관광공사로 교체, 2026-12-23).
  */
 const cachedCourseText = unstable_cache(
-  async (places: GeoPlace[], spots: Spot[]) =>
+  async (places: RoutePoint[], spots: Spot[]) =>
     generateCourseText(places, spots, {
       apiKey: requireEnv("OPENROUTER_API_KEY"),
       models: parseModelList(requireEnv("OPENROUTER_MODEL")),
@@ -60,11 +62,11 @@ const cachedCourseText = unstable_cache(
       timeoutMs: 10_000,
       budgetMs: COURSE_TEXT_BUDGET_MS,
     }),
-  ["course-text-v2"],
+  ["course-text-v3"],
   { revalidate: EXTRACT_CACHE_SECONDS },
 );
 
-function writeCourse(places: GeoPlace[], spots: Spot[]): Promise<Course> {
+function writeCourse(places: RoutePoint[], spots: Spot[]): Promise<Course> {
   if (!process.env.OPENROUTER_API_KEY) {
     return Promise.resolve(composeCourse(places, spots, null));
   }
@@ -89,10 +91,7 @@ export const POST = createGenerateHandler({
     });
   },
   buildSpots: (places, count) => {
-    const kakao = { apiKey: requireEnv("KAKAO_REST_API_KEY") };
-    return buildSpots(places, count, {
-      search: (anchors, radius) => searchNearbyCandidates(anchors, radius, kakao),
-    });
+    return buildSpots(places, count, { search: createTourSearch({ apiKey: requireEnv("TOURAPI_KEY") }) });
   },
   writeCourse,
   sign: (course) => {

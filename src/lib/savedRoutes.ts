@@ -1,4 +1,4 @@
-import type { CourseMeta, Spot } from "./course";
+import { isTourSpot, type CourseMeta, type Spot } from "./course";
 
 type Course = CourseMeta & {
   title: string;
@@ -64,15 +64,45 @@ export function sortRoutesByNewest(routes: SavedRoute[]): SavedRoute[] {
   );
 }
 
+/**
+ * 2026-12-23 이전에 저장한 코스에는 카카오 장소 정보가 들어 있어 보관할 수 없다.
+ * 장소 이름·주소와 그것으로 쓴 문구를 지우고, 스팟 id(체크인 메모·사진과 이어짐)와
+ * 사용자가 적은 출발·도착만 남긴다. 서명도 지워 갤러리에 다시 올라가지 않는다.
+ */
+export function removeKakaoPlaces(route: SavedRoute): SavedRoute {
+  if (route.spots.every(isTourSpot)) return route;
+  const { id, from, to, scene, createdAt } = route;
+  return {
+    title: from && to ? `${from}에서 ${to}` : "예전에 저장한 코스",
+    intro: "장소 정보의 이용 조건이 바뀌어 예전 장소 이름과 주소를 지웠어요. 남긴 메모와 사진은 그대로예요.",
+    spots: route.spots.map((s, i) => ({
+      id: s.id,
+      name: `장소 ${i + 1}`,
+      category: s.category,
+      description: "",
+      address: "",
+    })),
+    from,
+    to,
+    scene,
+    id,
+    visibility: "private",
+    createdAt,
+  };
+}
+
 export function loadSavedRoutes(
-  storage: Pick<RoutesStorage, "getItem">,
+  storage: Pick<RoutesStorage, "getItem"> & Partial<RoutesStorage>,
   anonymousId: string,
 ): SavedRoute[] {
   const raw = storage.getItem(savedRoutesKey(anonymousId));
   if (!raw) {
     return [];
   }
-  return JSON.parse(raw) as SavedRoute[];
+  const routes = (JSON.parse(raw) as SavedRoute[]).map(removeKakaoPlaces);
+  const cleaned = JSON.stringify(routes);
+  if (cleaned !== raw) storage.setItem?.(savedRoutesKey(anonymousId), cleaned);
+  return routes;
 }
 
 export function persistSavedRoutes(

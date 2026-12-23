@@ -1,7 +1,7 @@
 import { isValidRouteInput } from "@/app/validateRouteInput";
 import type { CourseMeta, LockedSpot } from "@/lib/course";
 import { pickScene } from "@/lib/scenes";
-import type { Spot } from "@/lib/server/buildCourse";
+import type { RoutePoint, Spot } from "@/lib/server/buildCourse";
 import type { Course } from "@/lib/server/courseText";
 import type { GeoPlace } from "@/lib/server/kakao";
 import { UpstreamError } from "@/lib/server/llm";
@@ -14,13 +14,13 @@ export type GenerateDeps = {
   resolvePlaces: (text: string) => Promise<GeoPlace[]>;
   buildSpots: (places: GeoPlace[], count: number) => Promise<Spot[]>;
   /** 제목·소개·스팟 설명 작성 (FR-4). LLM 실패 시 템플릿으로 채우므로 보통 throw하지 않음 */
-  writeCourse: (places: GeoPlace[], spots: Spot[]) => Promise<Course>;
+  writeCourse: (places: RoutePoint[], spots: Spot[]) => Promise<Course>;
   /** 갤러리 게시용 서버 서명 (FR-8). 서명 키가 없으면 undefined — 생성은 계속 동작 */
   sign: (course: Course & CourseMeta) => string | undefined;
 };
 
 /** 역명판(출발 → 도착)과 풍경 그림. 지명이 하나면 도착 대신 "한 바퀴" */
-export function courseMeta(text: string, places: GeoPlace[]): Required<CourseMeta> {
+export function courseMeta(text: string, places: RoutePoint[]): Required<CourseMeta> {
   const from = places[0].query;
   const to = places.length > 1 ? places[places.length - 1].query : "한 바퀴";
   return { from, to, scene: pickScene(text) };
@@ -69,12 +69,13 @@ export function createGenerateHandler({
         .slice(requestedSpotCount)
         .map((s) => ({ category: s.category }));
 
-      const course = { ...(await writeCourse(places, spots)), ...courseMeta(text, places) };
+      // 카카오가 준 이름·주소·좌표는 LLM, 캐시, 응답 어디에도 넣지 않는다
+      const names = places.map(({ query }) => ({ query }));
+      const course = { ...(await writeCourse(names, spots)), ...courseMeta(text, names) };
 
       return Response.json({
         ...course,
         signature: sign(course),
-        places,
         requestedSpotCount,
         locked,
       });

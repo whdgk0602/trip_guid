@@ -7,7 +7,16 @@ import type { Spot } from "@/lib/course";
 export const FALLBACK_IMAGE = "/images/spot-fallback.png";
 
 /** 대표 이미지. 사진이 없거나 불러오지 못하면 공용 그림 */
-export function CoverImage({ src, className = "" }: { src?: string; className?: string }) {
+export function CoverImage({
+  src,
+  contain = false,
+  className = "",
+}: {
+  src?: string;
+  /** 자르면 안 되는 사진(공공누리 3유형)은 여백을 두고 전체를 보여준다 */
+  contain?: boolean;
+  className?: string;
+}) {
   const [failed, setFailed] = useState<string>();
   const url = src && src !== failed ? src : FALLBACK_IMAGE;
   return (
@@ -16,12 +25,13 @@ export function CoverImage({ src, className = "" }: { src?: string; className?: 
       alt=""
       loading={url === FALLBACK_IMAGE ? undefined : "lazy"}
       onError={() => setFailed(src)}
-      className={`block w-full bg-surface object-cover ${className}`}
+      className={`block w-full bg-surface ${contain && url !== FALLBACK_IMAGE ? "object-contain" : "object-cover"} ${className}`}
     />
   );
 }
 
-/** 스팟 사진과 출처. 사진이 없거나 불러오지 못하면 공용 그림만 보여주고 출처 줄은 숨긴다 */
+/** 스팟 사진과 출처. 사진이 없거나 불러오지 못하면 공용 그림만 보여주고 출처 줄은 숨긴다.
+ * 변경 금지(3유형) 사진은 자르지 않고 원본 비율로 보여준다 */
 export function SpotPhoto({ spot, className = "h-[196px] lg:h-[300px]" }: { spot: Spot; className?: string }) {
   const [failedUrl, setFailedUrl] = useState<string>();
   const photo = spot.photo && spot.photo.url !== failedUrl ? spot.photo : undefined;
@@ -38,7 +48,9 @@ export function SpotPhoto({ spot, className = "h-[196px] lg:h-[300px]" }: { spot
         alt={spot.name}
         loading="lazy"
         onError={() => setFailedUrl(photo.url)}
-        className={`block w-full rounded-control bg-surface object-cover ${className}`}
+        className={`block w-full bg-surface ${
+          photo.canExport ? `rounded-control object-cover ${className}` : "h-auto max-h-[420px] object-contain"
+        }`}
       />
       {photo.credit && (
         <figcaption className="mt-1 text-[12px] leading-[1.6] text-text-mute">

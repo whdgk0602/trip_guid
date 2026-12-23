@@ -21,7 +21,7 @@ import {
   persistTravelogue,
   type Checkin,
 } from "@/lib/checkins";
-import { splitTitle, toCardCourse, toCategory, type Spot } from "@/lib/course";
+import { isTourSpot, splitTitle, toCardCourse, toCategory, type Spot } from "@/lib/course";
 import { koreanCount } from "@/lib/korean";
 import { loadSavedRoutes, type SavedRoute } from "@/lib/savedRoutes";
 import { splitStory, storyTitle } from "@/lib/story";
@@ -354,6 +354,8 @@ export default function CourseDetailPage() {
             ? `${route.spots.length}곳을 모두 다녀왔어요`
             : `${route.spots.length}곳 중 ${checkedCount}곳 다녀왔어요`}
         </p>
+
+        {!route.spots.every(isTourSpot) && <p className={`${noteBox} mt-4`}>{route.intro}</p>}
 
         {complete && (
           <button

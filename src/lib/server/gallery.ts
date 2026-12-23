@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isSceneKey, type CourseMeta } from "@/lib/course";
+import { isSceneKey, isTourSpot, type CourseMeta, type SpotPhoto } from "@/lib/course";
 import type { Spot } from "./buildCourse";
 import { verifyCourse } from "./courseSignature";
 import type { GalleryRecord, GalleryStore } from "./galleryStore";
@@ -29,12 +29,29 @@ function isText(value: unknown, max = MAX_FIELD): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= max;
 }
 
+/** 사진은 관광공사 것만 받는다. 없으면 undefined, 형식이 틀리면 null */
+function toPhoto(value: unknown): SpotPhoto | undefined | null {
+  if (value === undefined) return undefined;
+  const p = value as Record<string, unknown> | null;
+  if (
+    p?.source !== "tourapi" ||
+    !isText(p.url) ||
+    !p.url.startsWith("https://") ||
+    !isText(p.credit, 60) ||
+    typeof p.canExport !== "boolean"
+  ) {
+    return null;
+  }
+  return { url: p.url, source: "tourapi", credit: p.credit, canExport: p.canExport };
+}
+
 function toSpots(value: unknown): Spot[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > MAX_SPOTS) return null;
   const spots: Spot[] = [];
   for (const s of value as Record<string, unknown>[]) {
     if (
       !isText(s?.id, 64) ||
+      !isTourSpot({ id: s.id }) ||
       !isText(s?.name) ||
       !isText(s?.category, 40) ||
       !isText(s?.description) ||
@@ -43,12 +60,15 @@ function toSpots(value: unknown): Spot[] | null {
     ) {
       return null;
     }
+    const photo = toPhoto(s.photo);
+    if (photo === null) return null;
     spots.push({
       id: s.id,
       name: s.name,
       category: s.category,
       description: s.description,
       address: s.address,
+      ...(photo && { photo }),
     });
   }
   return spots;
@@ -156,5 +176,9 @@ function toPublic(record: GalleryRecord): PublicCourse {
 }
 
 export async function listGallery(store: GalleryStore): Promise<PublicCourse[]> {
-  return (await store.listNewest(GALLERY_PAGE_SIZE)).map(toPublic);
+  const records = await store.listNewest(GALLERY_PAGE_SIZE);
+  // 카카오 장소가 든 예전 코스는 보관할 수 없어 보이는 대로 지운다 (2026-12-23)
+  const legacy = records.filter((r) => !r.spots.every(isTourSpot));
+  await Promise.all(legacy.map((r) => store.remove(r.id)));
+  return records.filter((r) => !legacy.includes(r)).map(toPublic);
 }

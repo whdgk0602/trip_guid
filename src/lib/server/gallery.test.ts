@@ -12,7 +12,7 @@ const NOW = new Date("2026-11-13T12:00:00Z");
 const course = {
   title: "강바람 산책",
   intro: "느긋한 퇴근길",
-  spots: [{ id: "k1", name: "Uig", category: "카페", description: "설명", address: "망원로" }],
+  spots: [{ id: "tour-1", name: "Uig", category: "카페", description: "설명", address: "망원로" }],
 };
 
 function input(overrides: Record<string, unknown> = {}) {
@@ -140,5 +140,45 @@ describe("listGallery", () => {
     await publishCourse(store, input(), SECRET, NOW);
     const [item] = await listGallery(store);
     expect(item).not.toHaveProperty("ownerHash");
+  });
+});
+
+describe("place data source", () => {
+  const photo = {
+    url: "https://tong.visitkorea.or.kr/cms/resource/1/a.jpg",
+    source: "tourapi" as const,
+    credit: "한국관광공사 (공공누리 1유형)",
+    canExport: true,
+  };
+  const kakaoCourse = { ...course, spots: [{ ...course.spots[0], id: "8137" }] };
+
+  test("keeps the signed photo and rejects a swapped one", async () => {
+    const withPhoto = { ...course, spots: [{ ...course.spots[0], photo }] };
+    const signature = signCourse(withPhoto, SECRET);
+    const published = await publishCourse(createMemoryStore(), input({ course: withPhoto, signature }), SECRET, NOW);
+    expect(published.spots[0].photo).toEqual(photo);
+
+    const swapped = { ...course, spots: [{ ...course.spots[0], photo: { ...photo, url: "https://evil.com/a.jpg" } }] };
+    await expect(
+      publishCourse(createMemoryStore(), input({ course: swapped, signature }), SECRET, NOW),
+    ).rejects.toMatchObject({ code: "BAD_SIGNATURE" });
+  });
+
+  test("refuses courses made from Kakao places even with a valid signature", async () => {
+    await expect(
+      publishCourse(
+        createMemoryStore(),
+        input({ course: kakaoCourse, signature: signCourse(kakaoCourse, SECRET) }),
+        SECRET,
+        NOW,
+      ),
+    ).rejects.toMatchObject({ code: "INVALID" });
+  });
+
+  test("listing deletes leftover Kakao courses", async () => {
+    const store = createMemoryStore();
+    await store.put({ ...kakaoCourse, id: ID, ownerHash: "x", createdAt: NOW.toISOString() });
+    expect(await listGallery(store)).toEqual([]);
+    expect(await store.get(ID)).toBeNull();
   });
 });

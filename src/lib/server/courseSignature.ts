@@ -20,6 +20,9 @@ function canonical(course: SignableCourse): string {
       category: s.category,
       description: s.description,
       address: s.address,
+      ...(s.photo && {
+        photo: { url: s.photo.url, source: s.photo.source, credit: s.photo.credit, canExport: s.photo.canExport },
+      }),
     })),
     ...meta,
   });

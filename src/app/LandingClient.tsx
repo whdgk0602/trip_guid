@@ -135,7 +135,7 @@ export default function LandingClient({ initialText }: { initialText: string }) 
               {preview.map((c) => (
                 <li key={c.id} className="w-[216px] shrink-0 lg:w-auto">
                   <Link href={`/gallery?course=${c.id}`} className="block no-underline">
-                    <CourseCard title={c.title} summary={courseSummary(c)} imageClass="h-[150px] lg:h-[190px]" />
+                    <CourseCard title={c.title} summary={courseSummary(c)} spots={c.spots} imageClass="h-[150px] lg:h-[190px]" />
                   </Link>
                 </li>
               ))}

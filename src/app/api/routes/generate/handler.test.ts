@@ -127,7 +127,8 @@ describe("POST /api/routes/generate", () => {
     }));
     const body = await (await handlerWith({ writeCourse })(post({ text: TEXT }))).json();
 
-    expect(writeCourse).toHaveBeenCalledWith(places, spots(3));
+    // 카카오 이름·좌표 없이 사용자가 적은 지명만 넘어간다
+    expect(writeCourse).toHaveBeenCalledWith([{ query: "대림역" }, { query: "강남역" }], spots(3));
     expect(body.title).toBe("강바람 산책");
     expect(body.spots[0].description).toBe("생성된 설명");
   });
@@ -147,9 +148,10 @@ describe("POST /api/routes/generate", () => {
     expect(body.signature).toBe("abc");
   });
 
-  test("includes the resolved places with coordinates", async () => {
-    const body = await (await handlerWith()(post({ text: TEXT }))).json();
-    expect(body.places).toEqual(places);
+  test("never returns what Kakao sent (names, coordinates)", async () => {
+    const raw = await (await handlerWith()(post({ text: TEXT }))).text();
+    expect(raw).not.toContain("대림역 2호선");
+    expect(raw).not.toContain("126.89");
   });
 
   test("rejects text outside 10~300 chars with 400 INVALID_INPUT", async () => {
