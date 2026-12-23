@@ -1,5 +1,6 @@
 import type { Spot } from "@/lib/course";
-import { selectSpots, SPOT_SOURCES, type Candidate } from "./curateSpots";
+import { planSources, selectSpots, SPOT_SOURCES, type Candidate } from "./curateSpots";
+import { companionLabel, tasteLabels, type Trip } from "@/lib/trip";
 import type { GeoPlace } from "./kakao";
 
 /** 반경을 넓혀가며 재검색 (feature-spec.md 5장 "주변 장소 부족") */
@@ -21,19 +22,19 @@ export function pickAnchors(places: GeoPlace[]): GeoPlace[] {
   return [places[0], places[Math.floor(places.length / 2)], places[places.length - 1]];
 }
 
-/** FR-4(AI 텍스트 생성) 연동 전까지 쓰는 제목/소개 템플릿 */
-export function templateCourseText(places: RoutePoint[]): { title: string; intro: string } {
+/** AI가 글을 못 쓸 때의 제목/소개 */
+export function templateCourseText(places: RoutePoint[], trip?: Trip): { title: string; intro: string } {
   const first = places[0].query;
   const last = places[places.length - 1].query;
-  if (places.length === 1) {
-    return {
-      title: `${first} 산책`,
-      intro: `${first} 주변에서 들르기 좋은 곳들을 모았어요.`,
-    };
-  }
+  const area = places.length === 1 ? `${first}에서` : `${first}에서 ${last}까지`;
+  const companion = companionLabel(trip?.companion);
+  const tastes = tasteLabels(trip?.tastes);
   return {
-    title: `${first}에서 ${last}까지`,
-    intro: `${first}에서 ${last}까지 가는 길에 들르기 좋은 곳들을 모았어요.`,
+    title: `${companion ? `${companion} ` : ""}${places.length === 1 ? first : area}, 하루 여행`.slice(0, 60),
+    intro:
+      tastes.length > 0
+        ? `${area} 이어지는 하루예요. ${tastes.join(", ")} 위주로 골랐어요.`
+        : `${area} 이어지는 하루예요. 둘러보기 좋은 곳을 골랐어요.`,
   };
 }
 
@@ -59,15 +60,22 @@ function toSpot(candidate: Candidate, anchors: GeoPlace[]): Spot {
 export async function buildSpots(
   places: GeoPlace[],
   count: number,
-  { search, seen = [] }: { search: SearchNearby; seen?: string[] },
+  { search, seen = [], tastes = [] }: { search: SearchNearby; seen?: string[]; tastes?: string[] },
 ): Promise<Spot[]> {
   const anchors = pickAnchors(places);
   // 경로 지명 자체(예: "망리단길")가 스팟으로 다시 나오지 않게
   const anchorNames = new Set(places.flatMap((p) => [p.name, p.query]));
 
   const shown = new Set(seen);
+  const plan = planSources(tastes, count);
+  const kinds = Math.min(MIN_KINDS, new Set(plan).size);
   const isVaried = (spots: Candidate[]) =>
-    spots.length >= count && new Set(spots.map((c) => c.sourceKey)).size >= Math.min(count, MIN_KINDS);
+    spots.length >= count &&
+    new Set(spots.map((c) => c.sourceKey)).size >= kinds &&
+    // 고른 취향은 계획한 만큼 채워졌는지까지 본다
+    tastes.every(
+      (key) => spots.filter((c) => c.sourceKey === key).length >= plan.filter((k) => k === key).length,
+    );
 
   let best: Candidate[] = [];
   const candidates: Candidate[] = [];
@@ -75,14 +83,14 @@ export async function buildSpots(
     // 넓힌 반경에서 새로 나온 곳은 뒤에 붙인다 — 가까운 곳이 먼저 뽑히게 (중복은 selectSpots가 거른다)
     candidates.push(...(await search(anchors, radius)).filter((c) => !anchorNames.has(c.name)));
     const fresh = candidates.filter((c) => !shown.has(c.id));
-    best = selectSpots(fresh, count);
+    best = selectSpots(fresh, count, plan);
     // 한 지점에서만 다 채워지면 코스가 그쪽에 몰리므로, 모든 지점에서 후보가 나올 때까지 넓힌다
     const everyAnchor = new Set(fresh.map((c) => c.anchorIndex)).size === anchors.length;
     if (everyAnchor && isVaried(best)) break;
   }
   if (shown.size > 0 && !isVaried(best)) {
     const fresh = candidates.filter((c) => !shown.has(c.id));
-    best = selectSpots([...fresh, ...candidates.filter((c) => shown.has(c.id))], count);
+    best = selectSpots([...fresh, ...candidates.filter((c) => shown.has(c.id))], count, plan);
   }
   return best.map((c) => toSpot(c, anchors));
 }

@@ -1,15 +1,16 @@
-import { toCategory, type LockedSpot, type Spot } from "@/lib/course";
+import { toCategory, type Spot } from "@/lib/course";
 import { Icon } from "./Icon";
+import { SpotDetails } from "./SpotDetails";
 import { SpotPhoto } from "./SpotPhoto";
 import { distanceToNext, mapUrl } from "@/lib/spotMap";
 import { textButton } from "./ui";
 
-/** 코스의 스팟을 번호 순서대로. 잠긴 칸은 카테고리만 보여준다 */
-export function SpotList({ spots, locked = [] }: { spots: Spot[]; locked?: LockedSpot[] }) {
+/** 코스의 스팟을 번호 순서대로 자세히 */
+export function SpotList({ spots }: { spots: Spot[] }) {
   return (
     <ol>
       {spots.map((s, i) => {
-        const last = i === spots.length - 1 && locked.length === 0;
+        const last = i === spots.length - 1;
         const map = mapUrl(s);
         const distance = distanceToNext(s, spots[i + 1]);
         return (
@@ -25,8 +26,8 @@ export function SpotList({ spots, locked = [] }: { spots: Spot[]; locked?: Locke
               <div className="mt-2.5">
                 <SpotPhoto spot={s} />
               </div>
-              {s.description && <p className="mt-1.5 text-body">{s.description}</p>}
-              {s.address && <p className="mt-0.5 text-meta text-text-mute">{s.address}</p>}
+              <SpotDetails spot={s} />
+              {s.address && <p className="mt-3 text-meta text-text-mute">{s.address}</p>}
               {(map || distance) && (
                 <div className="flex min-h-11 flex-wrap items-center gap-x-4">
                   {map && (
@@ -45,25 +46,6 @@ export function SpotList({ spots, locked = [] }: { spots: Spot[]; locked?: Locke
                 </div>
               )}
             </div>
-          </li>
-        );
-      })}
-      {locked.map((s, i) => {
-        const last = i === locked.length - 1;
-        return (
-          <li key={`locked-${i}`} className={`relative flex gap-3.5 ${last ? "" : "pb-[22px]"}`}>
-            {!last && (
-              <span
-                aria-hidden
-                className="absolute top-[26px] -bottom-0.5 left-[11px] border-l border-dashed border-line-strong"
-              />
-            )}
-            <span className="flex size-[23px] shrink-0 items-center justify-center rounded-full border border-line-strong text-text-mute">
-              <Icon name="lock" size={13} />
-            </span>
-            <span className="text-[15px] leading-[1.6] text-text-mute">
-              {toCategory(s.category)} 스팟은 프리미엄에서 볼 수 있어요
-            </span>
           </li>
         );
       })}

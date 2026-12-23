@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  planSources,
   SPOT_SOURCES,
   selectSpots,
   type Candidate,
@@ -23,7 +24,12 @@ function cand(
 }
 
 describe("SPOT_SOURCES", () => {
-  test("free tier's first three sources are cafe, food, park", () => {
+  test("a chosen taste gets two of the five places, the rest stay varied", () => {
+    expect(planSources(["park"], 5)).toEqual(["park", "park", "cafe", "food", "attraction"]);
+    expect(planSources([], 5)).toEqual(["cafe", "food", "park", "attraction", "culture"]);
+  });
+
+  test("starts with cafe, food, park", () => {
     expect(SPOT_SOURCES.slice(0, 3).map((s) => s.label)).toEqual([
       "카페",
       "식당",

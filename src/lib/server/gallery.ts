@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { isSceneKey, isTourSpot, type CourseMeta, type SpotPhoto } from "@/lib/course";
+import { parseTrip } from "@/lib/trip";
 import type { Spot } from "./buildCourse";
 import { verifyCourse } from "./courseSignature";
 import type { GalleryRecord, GalleryStore } from "./galleryStore";
@@ -92,6 +93,8 @@ function toMeta(course: Record<string, unknown>): CourseMeta | null {
     if (!isSceneKey(course.scene)) return null;
     meta.scene = course.scene;
   }
+  const trip = parseTrip(course.trip);
+  if (trip) meta.trip = trip;
   return meta;
 }
 
@@ -174,8 +177,8 @@ export async function unpublishCourse(
 }
 
 function toPublic(record: GalleryRecord): PublicCourse {
-  const { id, title, intro, spots, from, to, scene, createdAt } = record;
-  return { id, title, intro, spots, from, to, scene, createdAt };
+  const { id, title, intro, spots, from, to, scene, trip, createdAt } = record;
+  return { id, title, intro, spots, from, to, scene, trip, createdAt };
 }
 
 export async function listGallery(store: GalleryStore): Promise<PublicCourse[]> {

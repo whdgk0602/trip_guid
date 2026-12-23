@@ -54,7 +54,33 @@ function toPlaceName(token: string): string | null {
   return named && !STOP_WORDS.has(stem) && !NOT_A_SPOT.test(stem) ? stem : null;
 }
 
+/** 지명 뒤에 붙여도 뜻이 같은 말 ("전주 여행", "성수동 카페") */
+const TRIP_WORDS = /^(여행|당일치기|산책|나들이|데이트|드라이브|맛집|카페|투어|코스|구경|근처|주변)$/;
+const SENTENCE_ENDING = /(에서|까지|부터|에|고|요|다|가는|걷는|지나는|들러|들렀다가)$/;
+
+/**
+ * "전주 한옥마을", "망원시장, 한강공원"처럼 이름만 적었으면 그대로 지명으로 쓴다 — AI를 부를 필요가 없다.
+ * 문장이거나 장소로 보기 어려우면 null.
+ */
+export function plainPlaceNames(text: string): string[] | null {
+  const names: string[] = [];
+  for (const part of text.split(/[,→~·/]+/)) {
+    const words = part.trim().split(/\s+/).filter((w) => w && !TRIP_WORDS.test(w));
+    if (words.length === 0) continue;
+    if (words.length > 3) return null;
+    if (words.some((w) => /^\d/.test(w) || NOT_A_SPOT.test(w) || STOP_WORDS.has(w))) return null;
+    if (words.some((w) => SENTENCE_ENDING.test(w) && !isPlace(w) && !toRegion(w))) return null;
+    // 도시 이름은 따로 두어 위치를 찾는 힌트로 쓰고, 나머지는 한 이름으로 본다 ("광안리 해수욕장")
+    const region = words.length > 1 && toRegion(words[0]) ? [words.shift()!] : [];
+    names.push(...region, words.join(" "));
+  }
+  return names.length > 0 ? [...new Set(names)].slice(0, MAX_PLACES) : null;
+}
+
 export function ruleBasedPlaceNames(text: string): string[] {
+  const plain = plainPlaceNames(text);
+  if (plain) return plain;
+
   const names: string[] = [];
   let before: string | null = null;
   for (const token of text.split(/[\s,.!?~·→()[\]"'“”‘’-]+/).filter(Boolean)) {

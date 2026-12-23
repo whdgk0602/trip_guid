@@ -1,5 +1,7 @@
 /** 화면·공유 카드가 함께 쓰는 코스 타입 (디자인 전달물의 lib/types.ts를 기존 데이터에 맞춤) */
 
+import type { Trip } from "./trip";
+
 export type Category = "카페" | "식당" | "공원" | "명소" | "문화";
 
 const CATEGORIES: readonly string[] = ["카페", "식당", "공원", "명소", "문화"];
@@ -49,14 +51,12 @@ export type Spot = {
   photo?: SpotPhoto;
 };
 
-/** 무료 등급에서 잠긴 칸. 이름·주소는 서버가 아예 내려보내지 않는다 */
-export type LockedSpot = { category: string };
-
 /** 출발·도착 이름과 풍경. 리디자인 이전 저장분에는 없을 수 있다 */
 export type CourseMeta = {
   from?: string;
   to?: string;
   scene?: SceneKey;
+  trip?: Trip;
 };
 
 export type CardCourse = {
@@ -96,4 +96,9 @@ export function splitTitle(title: string): string[] {
 export function coverPhoto(spots: Spot[]): SpotPhoto | undefined {
   const photos = spots.flatMap((s) => (s.photo ? [s.photo] : []));
   return photos.find((p) => p.canExport) ?? photos[0];
+}
+
+/** 역명판 문구: "성수역에서 서울숲" 또는 지명이 하나면 "성수역 한 바퀴" */
+export function routeLabel(from: string, to: string): string {
+  return to === "한 바퀴" ? `${from} 한 바퀴` : `${from}에서 ${to}`;
 }

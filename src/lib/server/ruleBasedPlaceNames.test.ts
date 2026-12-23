@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ruleBasedPlaceNames } from "./ruleBasedPlaceNames";
+import { plainPlaceNames, ruleBasedPlaceNames } from "./ruleBasedPlaceNames";
 
 describe("ruleBasedPlaceNames", () => {
   test.each([
@@ -36,4 +36,22 @@ describe("ruleBasedPlaceNames", () => {
     ).toBeLessThanOrEqual(5);
     expect(ruleBasedPlaceNames("강남역에서 강남역까지 왕복")).toEqual(["강남역"]);
   });
+});
+
+describe("plainPlaceNames", () => {
+  test.each([
+    ["성수", ["성수"]],
+    ["전주 한옥마을", ["전주", "한옥마을"]],
+    ["부산 광안리 해수욕장", ["부산", "광안리 해수욕장"]],
+    ["망원시장, 한강공원", ["망원시장", "한강공원"]],
+    ["성수동 카페 투어", ["성수동"]],
+    ["강릉 여행", ["강릉"]],
+  ])("%s", (text, expected) => {
+    expect(plainPlaceNames(text)).toEqual(expected);
+  });
+
+  test.each(["퇴근길에 성수역에서 내려요", "우리집 근처", "맛집 투어", "제주 애월에서 협재까지"])(
+    "leaves to the sentence reader: %s",
+    (text) => expect(plainPlaceNames(text)).toBeNull(),
+  );
 });

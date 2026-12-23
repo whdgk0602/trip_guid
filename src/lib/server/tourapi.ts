@@ -1,6 +1,8 @@
 import type { SpotPhoto } from "@/lib/course";
 import { TOUR_ID_PREFIX } from "@/lib/course";
+import type { SpotDetail } from "@/lib/spotDetail";
 import type { Candidate } from "./curateSpots";
+import type { Festival } from "./events";
 import { UpstreamError, type FetchFn } from "./llm";
 
 const TOUR_BASE = "https://apis.data.go.kr/B551011/KorService2";
@@ -90,22 +92,22 @@ export function toPhoto(item: Pick<TourItem, "firstimage" | "cpyrhtDivCd">): Spo
 type TourOptions = { apiKey: string; fetchFn?: FetchFn };
 type Point = { x: number; y: number };
 
-async function fetchNearby({ x, y }: Point, { apiKey, fetchFn = fetch }: TourOptions): Promise<TourItem[]> {
+async function callTour<T>(
+  operation: string,
+  query: Record<string, string>,
+  { apiKey, fetchFn = fetch }: TourOptions,
+): Promise<T[]> {
   const params = new URLSearchParams({
     serviceKey: apiKey,
     MobileOS: "WEB",
     MobileApp: "dailyroute",
     _type: "json",
-    mapX: String(x),
-    mapY: String(y),
-    radius: String(MAX_RADIUS_M),
-    numOfRows: MAX_ROWS,
     pageNo: "1",
-    arrange: "E", // 가까운 순
+    ...query,
   });
   let response: Response;
   try {
-    response = await fetchFn(`${TOUR_BASE}/locationBasedList2?${params}`, {
+    response = await fetchFn(`${TOUR_BASE}/${operation}?${params}`, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
@@ -120,6 +122,119 @@ async function fetchNearby({ x, y }: Point, { apiKey, fetchFn = fetch }: TourOpt
   }
   // 결과가 없으면 items가 빈 문자열, 하나면 item이 객체로 온다
   return [data.response.body?.items?.item ?? []].flat();
+}
+
+function fetchNearby({ x, y }: Point, options: TourOptions): Promise<TourItem[]> {
+  return callTour(
+    "locationBasedList2",
+    {
+      mapX: String(x),
+      mapY: String(y),
+      radius: String(MAX_RADIUS_M),
+      numOfRows: MAX_ROWS,
+      arrange: "E", // 가까운 순
+    },
+    options,
+  );
+}
+
+/** 태그와 군더더기를 걷어낸다. "-"로 시작하는 줄은 쉼표로 잇는다 */
+export function cleanTourText(value: string | undefined): string {
+  return (value ?? "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** 관광 타입마다 필드 이름이 달라서 앞에서부터 처음 있는 값을 쓴다 */
+const FACTS: [label: string, fields: string[]][] = [
+  ["이용시간", ["opentimefood", "usetime", "usetimeculture", "usetimeleports", "opentime"]],
+  ["쉬는 날", ["restdatefood", "restdate", "restdateculture", "restdateleports", "restdateshopping"]],
+  ["대표 메뉴", ["firstmenu"]],
+  ["다른 메뉴", ["treatmenu"]],
+  ["이용요금", ["usefee", "usefeeleports"]],
+  ["주차", ["parkingfood", "parking", "parkingculture", "parkingleports", "parkingshopping"]],
+];
+
+/** 줄바꿈 없이 붙어 오는 이용시간을 요일·항목마다 나눈다. "10:30~22:00- 마지막 주문"처럼 온다 */
+export function splitFactLines(value: string): string {
+  return value
+    .replace(/\s*(\[[^\]]+\])\s*/g, "\n$1\n")
+    .replace(/\s*-(?:\s+(?=\S)|(?=[가-힣]))/g, "\n")
+    .replace(/(^|\s)-(?=\d)/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+const MAX_PHOTOS = 6;
+
+/** 장소 하나의 소개글·이용 정보·사진. 없는 장소면 null */
+export async function fetchSpotDetail(contentId: string, options: TourOptions): Promise<SpotDetail | null> {
+  const [common] = await callTour<TourItem & { contenttypeid?: string; overview?: string }>(
+    "detailCommon2",
+    { contentId },
+    options,
+  );
+  if (!common?.contenttypeid) return null;
+
+  const [[intro = {}], images] = await Promise.all([
+    callTour<Record<string, string>>("detailIntro2", { contentId, contentTypeId: common.contenttypeid }, options),
+    callTour<{ originimgurl?: string; cpyrhtDivCd?: string }>(
+      "detailImage2",
+      { contentId, imageYN: "Y", numOfRows: "20" },
+      options,
+    ),
+  ]);
+  return {
+    overview: cleanTourText(common.overview),
+    facts: FACTS.flatMap(([label, fields]) => {
+      const value = fields.map((f) => splitFactLines(cleanTourText(intro[f]))).find(Boolean);
+      return value ? [{ label, value }] : [];
+    }),
+    photos: images
+      .flatMap((i) => toPhoto({ firstimage: i.originimgurl, cpyrhtDivCd: i.cpyrhtDivCd }) ?? [])
+      .slice(0, MAX_PHOTOS),
+  };
+}
+
+const toIsoDate = (value = "") => value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+
+/** 오늘 이후에 끝나는 전국 축제·행사 */
+export async function fetchFestivals(today: string, options: TourOptions): Promise<Festival[]> {
+  const items = await callTour<TourItem & { eventstartdate?: string; eventenddate?: string }>(
+    "searchFestival2",
+    { eventStartDate: today.replace(/-/g, ""), numOfRows: MAX_ROWS },
+    options,
+  );
+  return items.flatMap((item) => {
+    const { lat, lng } = toCoordinates(item);
+    const start = toIsoDate(item.eventstartdate);
+    const end = toIsoDate(item.eventenddate);
+    if (!item.contentid || !item.title || lat === undefined || lng === undefined || !start || !end) return [];
+    const photo = toPhoto(item);
+    return [
+      {
+        id: `${TOUR_ID_PREFIX}${item.contentid}`,
+        title: item.title.trim(),
+        address: item.addr1?.trim() ?? "",
+        start,
+        end,
+        lat,
+        lng,
+        isFestival: (item.lclsSystm3 ?? "").startsWith("EV01"),
+        ...(photo && { photo }),
+      },
+    ];
+  });
 }
 
 function toCoordinates({ mapx, mapy }: TourItem): { lat?: number; lng?: number } {

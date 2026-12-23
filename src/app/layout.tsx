@@ -6,13 +6,13 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://trip-guid.vercel.app"),
   title: "데일리루트",
-  description: "매일 지나는 길로 만드는 동네 여행",
+  description: "좋아하는 동네로 만드는 하루 여행",
   openGraph: {
     type: "website",
     siteName: "데일리루트",
     locale: "ko_KR",
     title: "데일리루트",
-    description: "매일 지나는 길로 만드는 동네 여행",
+    description: "좋아하는 동네로 만드는 하루 여행",
     images: ["/images/spot-fallback.png"],
   },
   twitter: { card: "summary_large_image" },

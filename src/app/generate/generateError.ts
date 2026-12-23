@@ -34,7 +34,7 @@ export function getGenerateErrorView(code: GenerateErrorCode): GenerateErrorView
 const ERROR_VIEW: Record<GenerateErrorCode, GenerateErrorView> = {
   PLACE_NOT_FOUND: {
     title: "어디인지 찾지 못했어요",
-    description: "역이나 동네 이름을 하나만 넣어 주셔도 찾기 쉬워요. “성수역에서 서울숲까지”처럼 적어 주세요.",
+    description: "동네나 역 이름 하나면 충분해요. “성수동”이나 “전주 한옥마을”처럼 적어 주세요.",
     retryFirst: false,
   },
   GEOCODE_FAILED: {
@@ -43,8 +43,8 @@ const ERROR_VIEW: Record<GenerateErrorCode, GenerateErrorView> = {
     retryFirst: false,
   },
   INVALID_INPUT: {
-    title: "문장을 다시 적어 주세요",
-    description: "10자 이상 300자 이하로 적어 주시면 코스를 만들 수 있어요.",
+    title: "조금 다르게 적어 주세요",
+    description: "동네 이름은 두 글자부터, 이야기는 300자까지 적을 수 있어요.",
     retryFirst: false,
   },
   NO_NEARBY_SPOTS: {

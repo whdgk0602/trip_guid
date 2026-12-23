@@ -1,4 +1,5 @@
 import { templateCourseText, type RoutePoint, type Spot } from "./buildCourse";
+import { companionLabel, tasteLabels, type Trip } from "@/lib/trip";
 import {
   chatCompletion,
   parseJsonFromLlm,
@@ -24,16 +25,16 @@ export type Course = { title: string; intro: string; spots: Spot[] };
  * 짧게 유지할 것: ernie(1순위, 추론 필수)는 규칙이 많을수록 추론이 길어진다.
  * 2026-11-13 측정 — 규칙·예시가 많은 버전: 추론 ~2,000토큰·9.6초 / 이 버전: 430~715토큰·4~4.6초 (품질 동등).
  */
-const SYSTEM_PROMPT = `동네 산책 코스의 제목, 소개, 장소 설명을 쓴다.
+const SYSTEM_PROMPT = `하루 여행 패키지의 상품 이름, 소개, 장소 설명을 쓴다.
 
 - 따뜻하고 담백한 "~해요"체. 장소가 하는 일을 설명하지 말고 들르는 순간의 느낌을 그린다.
 - 제목 20자 이내(경로 나열 금지), 소개 1~2문장, 장소 설명 1문장(40자 이내). 설명마다 표현을 다르게.
-- 주어진 것은 이름·카테고리·주소뿐. 메뉴·가격·영업시간·평점·역사를 지어내지 말고, 가게 이름으로 메뉴를 짐작하지 않는다.
+- 사실은 주어진 이름·카테고리·주소·hint에서만 가져온다. hint에 없는 메뉴·가격·영업시간·평점·역사를 지어내지 말고, 가게 이름으로 메뉴를 짐작하지 않는다.
 - 예: 식당 → "골목을 한참 걸었다면, 여기서 따뜻한 한 끼로 숨을 골라요."
 
 JSON만 출력: {"title": "...", "intro": "...", "spots": [{"id": "<주어진 id>", "description": "..."}]}`;
 
-export function buildCourseTextMessages(places: RoutePoint[], spots: Spot[]): ChatMessage[] {
+export function buildCourseTextMessages(places: RoutePoint[], spots: Spot[], trip?: Trip): ChatMessage[] {
   const route = places.map((p) => p.query).join(" → ");
   const spotLines = spots
     .map((s) =>
@@ -41,9 +42,11 @@ export function buildCourseTextMessages(places: RoutePoint[], spots: Spot[]): Ch
     )
     .join("\n");
 
+  const wishes = [companionLabel(trip?.companion), ...tasteLabels(trip?.tastes)].filter(Boolean).join(", ");
+
   return [
     { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: `경로: ${route}\n\n장소:\n${spotLines}` },
+    { role: "user", content: `여행지: ${route}${wishes && `\n여행 조건: ${wishes}`}\n\n장소:\n${spotLines}` },
   ];
 }
 
@@ -81,8 +84,9 @@ export function composeCourse(
   places: RoutePoint[],
   spots: Spot[],
   generated: GeneratedCourseText | null,
+  trip?: Trip,
 ): Course {
-  if (!generated) return { ...templateCourseText(places), spots };
+  if (!generated) return { ...templateCourseText(places, trip), spots };
   return {
     title: generated.title,
     intro: generated.intro,
@@ -98,8 +102,9 @@ export async function generateCourseText(
   places: RoutePoint[],
   spots: Spot[],
   options: ChatOptions,
+  trip?: Trip,
 ): Promise<GeneratedCourseText> {
-  const content = await chatCompletion(buildCourseTextMessages(places, spots), options);
+  const content = await chatCompletion(buildCourseTextMessages(places, spots, trip), options);
   const parsed = parseCourseText(content, spots);
   if (!parsed) throw new UpstreamError("course text response was not usable");
   return parsed;
@@ -109,13 +114,14 @@ export async function generateCourseText(
 export async function writeCourseWithFallback(
   places: RoutePoint[],
   spots: Spot[],
-  generate: (places: RoutePoint[], spots: Spot[]) => Promise<GeneratedCourseText>,
+  generate: (places: RoutePoint[], spots: Spot[], trip?: Trip) => Promise<GeneratedCourseText>,
+  trip?: Trip,
 ): Promise<Course> {
   try {
-    return composeCourse(places, spots, await generate(places, spots));
+    return composeCourse(places, spots, await generate(places, spots, trip), trip);
   } catch (error) {
     if (!(error instanceof UpstreamError)) throw error;
     console.warn("[course-text] LLM unavailable, using template:", error.message);
-    return composeCourse(places, spots, null);
+    return composeCourse(places, spots, null, trip);
   }
 }

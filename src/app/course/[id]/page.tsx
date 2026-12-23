@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getStore } from "@/app/api/gallery/deps";
+import { CourseBody } from "@/components/CourseBody";
+import { CourseCover } from "@/components/CourseCover";
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SpotList } from "@/components/SpotList";
 import { primaryButton } from "@/components/ui";
-import { coverPhoto, splitTitle, toCardCourse } from "@/lib/course";
+import { coverPhoto, routeLabel, splitTitle, toCardCourse } from "@/lib/course";
 import { getPublicCourse } from "@/lib/server/gallery";
 
 /** 비공개로 바꾸거나 지우면 링크도 바로 닫혀야 해서 미리 만들어 두지 않는다 */
@@ -41,8 +42,9 @@ export default async function SharedCoursePage({ params }: PageProps<"/course/[i
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="mx-auto w-full max-w-[688px] px-5 pt-5 pb-9 lg:px-6 lg:pt-11 lg:pb-[72px]">
-        <p className="mb-1 text-meta font-semibold text-primary lg:text-[15px]">
-          {from}에서 {to}, {course.spots.length}곳
+        <CourseCover spots={course.spots} className="rounded-control" />
+        <p className="mt-5 mb-1 text-meta font-semibold text-primary lg:text-[15px]">
+          {routeLabel(from, to)}
         </p>
         <h1 className="font-title text-title font-normal break-words lg:text-[34px]">
           {splitTitle(course.title).map((line) => (
@@ -52,11 +54,11 @@ export default async function SharedCoursePage({ params }: PageProps<"/course/[i
           ))}
         </h1>
         <p className="mt-3 mb-8 text-body text-text-sub">{course.intro}</p>
-        <SpotList spots={course.spots} />
+        <CourseBody spots={course.spots} trip={course.trip} />
         <div className="mt-9 flex flex-col gap-2 lg:flex-row">
           <ShareLinkButton id={course.id} title={course.title} className="lg:flex-1" />
           <Link href="/" className={`${primaryButton} lg:flex-1`}>
-            내 길로 코스 만들기
+            나도 여행 만들기
           </Link>
         </div>
       </main>

@@ -1,0 +1,28 @@
+import { unstable_cache } from "next/cache";
+import { TOUR_ID_PREFIX } from "@/lib/course";
+import type { SpotDetail } from "@/lib/spotDetail";
+import { UpstreamError } from "./llm";
+import { fetchFestivals, fetchSpotDetail } from "./tourapi";
+
+const DAY = 60 * 60 * 24;
+
+function apiKey(): string {
+  const key = process.env.TOURAPI_KEY;
+  if (!key) throw new UpstreamError("missing env TOURAPI_KEY");
+  return key;
+}
+
+/** 장소 상세는 장소마다 3번 불러야 해서 일주일 보관한다 (기능별 하루 1,000건 한도) */
+const cachedDetail = unstable_cache((contentId: string) => fetchSpotDetail(contentId, { apiKey: apiKey() }), ["spot-detail-v2"], {
+  revalidate: 7 * DAY,
+});
+
+export async function loadSpotDetail(spotId: string): Promise<SpotDetail | null> {
+  const contentId = spotId.startsWith(TOUR_ID_PREFIX) ? spotId.slice(TOUR_ID_PREFIX.length) : "";
+  return /^\d{1,10}$/.test(contentId) ? cachedDetail(contentId) : null;
+}
+
+/** 전국 축제 목록은 하루에 한 번만 받는다 */
+export const loadFestivals = unstable_cache((today: string) => fetchFestivals(today, { apiKey: apiKey() }), ["festivals-v1"], {
+  revalidate: DAY,
+});

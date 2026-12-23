@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { CourseBody } from "@/components/CourseBody";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { FilterTabs } from "@/components/FilterTabs";
 import { Icon } from "@/components/Icon";
@@ -10,7 +11,6 @@ import { focusAfterClose } from "@/components/Modal";
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 import ShareModal from "@/components/ShareModal";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SpotList } from "@/components/SpotList";
 import { noteBox, outlineButton, primaryButton, textButton } from "@/components/ui";
 import { getOrCreateAnonymousId } from "@/lib/anonymousId";
 import { compressPhoto } from "@/lib/checkinPhoto";
@@ -298,7 +298,7 @@ export default function CourseDetailPage() {
           <p className="mt-3 text-body text-text-sub">{route.intro}</p>
           {actions}
           <div className="mt-8">
-            <SpotList spots={route.spots} />
+            <CourseBody spots={route.spots} trip={route.trip} />
           </div>
           <section className="mt-9 rounded-[10px] bg-surface p-[18px]">
             <h2 className="text-[17px] font-semibold tracking-[-0.02em]">다녀온 길을 기록해 보세요</h2>
@@ -452,7 +452,7 @@ export default function CourseDetailPage() {
           <p className="mt-5 text-body text-text-sub">{route.intro}</p>
           {actions}
           <div className="mt-8">
-            <SpotList spots={route.spots} />
+            <CourseBody spots={route.spots} trip={route.trip} />
           </div>
           {deleteButton}
         </main>

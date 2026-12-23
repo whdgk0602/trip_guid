@@ -38,15 +38,16 @@ function handlerWith(overrides: Partial<GenerateDeps> = {}) {
 }
 
 describe("POST /api/routes/generate", () => {
-  test("returns a course JSON matching the schema, with 3 spots", async () => {
+  test("returns a course JSON matching the schema, with 5 spots", async () => {
     const response = await handlerWith()(post({ text: TEXT }));
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.title).toBe("대림역에서 강남역까지");
+    expect(body.title).toBe("대림역에서 강남역까지, 하루 여행");
     expect(typeof body.intro).toBe("string");
-    expect(body.spots).toHaveLength(3);
-    expect(body.requestedSpotCount).toBe(3);
+    expect(body.spots).toHaveLength(5);
+    expect(body.requestedSpotCount).toBe(5);
+    expect(body).not.toHaveProperty("locked");
     for (const spot of body.spots) {
       expect(typeof spot.id).toBe("string");
       expect(typeof spot.name).toBe("string");
@@ -56,28 +57,17 @@ describe("POST /api/routes/generate", () => {
     }
   });
 
-  test("asks for 5 spots when tier is 'premium'", async () => {
+  test("passes the trip on to curation and text, and signs it", async () => {
+    const trip = { start: "2026-12-26", end: "2026-12-27", companion: "friend", tastes: ["cafe"] };
     const buildSpots = vi.fn(async (_p: unknown, count: number) => spots(count));
+    const sign = vi.fn(() => "sig");
     const body = await (
-      await handlerWith({ buildSpots })(post({ text: TEXT, tier: "premium" }))
+      await handlerWith({ buildSpots, sign })(post({ text: "성수", trip: { ...trip, tastes: ["cafe", "nope"] } }))
     ).json();
 
-    expect(buildSpots).toHaveBeenCalledWith(places, 5, []);
-    expect(body.spots).toHaveLength(5);
-    expect(body.requestedSpotCount).toBe(5);
-  });
-
-  test("free tier: extra spots come back as locked categories only, without names or addresses", async () => {
-    const buildSpots = vi.fn(async (_p: unknown, count: number) =>
-      spots(count).map((s, i) => (i >= 3 ? { ...s, category: i === 3 ? "공원" : "문화" } : s)),
-    );
-    const body = await (await handlerWith({ buildSpots })(post({ text: TEXT }))).json();
-
-    expect(buildSpots).toHaveBeenCalledWith(places, 5, []);
-    expect(body.spots).toHaveLength(3);
-    expect(body.locked).toEqual([{ category: "공원" }, { category: "문화" }]);
-    expect(JSON.stringify(body)).not.toContain("장소3");
-    expect(JSON.stringify(body)).not.toContain("장소4");
+    expect(buildSpots).toHaveBeenCalledWith(places, 5, [], trip);
+    expect(body.trip).toEqual(trip);
+    expect(sign).toHaveBeenCalledWith(expect.objectContaining({ trip }));
   });
 
   test("passes on already shown spot ids, ignoring malformed ones", async () => {
@@ -87,19 +77,6 @@ describe("POST /api/routes/generate", () => {
     await handler(post({ text: TEXT, seen: "tour-1" }));
 
     expect(buildSpots.mock.calls.map((c) => (c as unknown[])[2])).toEqual([["tour-1"], []]);
-  });
-
-  test("free tier: only the spots that actually exist are locked", async () => {
-    const body = await (
-      await handlerWith({ buildSpots: async () => spots(4) })(post({ text: TEXT }))
-    ).json();
-    expect(body.spots).toHaveLength(3);
-    expect(body.locked).toHaveLength(1);
-  });
-
-  test("premium tier has no locked spots", async () => {
-    const body = await (await handlerWith()(post({ text: TEXT, tier: "premium" }))).json();
-    expect(body.locked).toEqual([]);
   });
 
   test("adds the station sign (from → to) and a scene picked from the text", async () => {
@@ -119,7 +96,7 @@ describe("POST /api/routes/generate", () => {
       await handlerWith({ buildSpots: async () => spots(2) })(post({ text: TEXT }))
     ).json();
     expect(body.spots).toHaveLength(2);
-    expect(body.requestedSpotCount).toBe(3);
+    expect(body.requestedSpotCount).toBe(5);
   });
 
   test("returns 422 NO_NEARBY_SPOTS when nothing is found nearby", async () => {
@@ -137,7 +114,7 @@ describe("POST /api/routes/generate", () => {
     const body = await (await handlerWith({ writeCourse })(post({ text: TEXT }))).json();
 
     // 카카오 이름·좌표 없이 사용자가 적은 지명만 넘어간다
-    expect(writeCourse).toHaveBeenCalledWith([{ query: "대림역" }, { query: "강남역" }], spots(3));
+    expect(writeCourse).toHaveBeenCalledWith([{ query: "대림역" }, { query: "강남역" }], spots(5), undefined);
     expect(body.title).toBe("강바람 산책");
     expect(body.spots[0].description).toBe("생성된 설명");
   });
@@ -163,8 +140,8 @@ describe("POST /api/routes/generate", () => {
     expect(raw).not.toContain("126.89");
   });
 
-  test("rejects text outside 10~300 chars with 400 INVALID_INPUT", async () => {
-    const response = await handlerWith()(post({ text: "짧음" }));
+  test("rejects text outside 2~300 chars with 400 INVALID_INPUT", async () => {
+    const response = await handlerWith()(post({ text: "섬" }));
     expect(response.status).toBe(400);
     expect((await response.json()).error).toBe("INVALID_INPUT");
   });

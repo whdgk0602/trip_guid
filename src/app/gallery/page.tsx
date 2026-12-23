@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CourseBody } from "@/components/CourseBody";
 import { CourseCard } from "@/components/CourseCard";
 import { focusAfterClose, Modal, ModalHeader } from "@/components/Modal";
 import { EmptyState } from "@/components/SceneStrip";
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SpotList } from "@/components/SpotList";
 import { container, pageTitle, primaryButton } from "@/components/ui";
 import { courseSummary } from "@/lib/course";
 import { fetchGallery, type PublicCourse } from "@/lib/galleryClient";
@@ -53,7 +53,7 @@ export default function GalleryPage() {
       <main className={`${container} pt-5 pb-9 lg:pt-11 lg:pb-[72px]`}>
         <h1 className={pageTitle}>갤러리</h1>
         <p className="mt-0.5 mb-[18px] text-[15px] leading-[1.65] text-text-mute lg:mb-7 lg:text-body">
-          다른 사람이 매일 지나는 길을 구경해 보세요.
+          다른 사람이 만든 하루 여행을 구경해 보세요.
         </p>
 
         {status === "loading" && (
@@ -125,7 +125,7 @@ export default function GalleryPage() {
         <Modal title={opened.title} onClose={close}>
           <ModalHeader title={opened.title} onClose={close} />
           <p className="mt-1 mb-6 text-[15px] leading-[1.65] text-text-sub">{opened.intro}</p>
-          <SpotList spots={opened.spots} />
+          <CourseBody spots={opened.spots} trip={opened.trip} />
           <ShareLinkButton id={opened.id} title={opened.title} className="mt-6 w-full" />
         </Modal>
       )}

@@ -26,12 +26,15 @@ describe("pickAnchors", () => {
 describe("templateCourseText", () => {
   test("names the route from first to last place", () => {
     const { title, intro } = templateCourseText([place("망원동"), place("망원한강공원")]);
-    expect(title).toBe("망원동에서 망원한강공원까지");
+    expect(title).toBe("망원동에서 망원한강공원까지, 하루 여행");
     expect(intro).toContain("망원동");
   });
 
   test("uses a single-place title when there is only one place", () => {
-    expect(templateCourseText([place("서울숲")]).title).toBe("서울숲 산책");
+    expect(templateCourseText([place("서울숲")]).title).toBe("서울숲, 하루 여행");
+    const { title, intro } = templateCourseText([place("서울숲")], { companion: "friend", tastes: ["cafe"] });
+    expect(title).toBe("친구와 서울숲, 하루 여행");
+    expect(intro).toContain("카페 위주");
   });
 });
 
@@ -101,6 +104,16 @@ describe("buildSpots", () => {
 
     expect(search).toHaveBeenCalledTimes(2);
     expect(spots.some((s) => s.id.startsWith("0-"))).toBe(true);
+  });
+
+  test("widens the search until the chosen taste is filled", async () => {
+    const parks = candidates(2).map((c, i) => ({ ...c, id: `p${i}`, sourceKey: "park" }));
+    const search = vi.fn().mockResolvedValueOnce(candidates(5)).mockResolvedValueOnce(parks);
+
+    const spots = await buildSpots([place("양재천")], 5, { search, tastes: ["park"] });
+
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(spots.filter((s) => s.category === "공원")).toHaveLength(2);
   });
 
   test("offers different places when some were already shown", async () => {

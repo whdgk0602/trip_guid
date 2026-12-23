@@ -3,7 +3,7 @@ import type { SavedRoute } from "./savedRoutes";
 /** 서버 갤러리의 공개 코스 (GET /api/gallery) */
 export type PublicCourse = Pick<
   SavedRoute,
-  "id" | "title" | "intro" | "spots" | "createdAt" | "from" | "to" | "scene"
+  "id" | "title" | "intro" | "spots" | "createdAt" | "from" | "to" | "scene" | "trip"
 >;
 
 type FetchFn = typeof fetch;
@@ -37,6 +37,7 @@ export async function publishToGallery(
           from: route.from,
           to: route.to,
           scene: route.scene,
+          trip: route.trip,
         },
         signature: route.signature,
         createdAt: route.createdAt,

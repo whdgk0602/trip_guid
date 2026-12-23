@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { CourseMeta } from "@/lib/course";
+import { parseTrip } from "@/lib/trip";
 import type { Spot } from "./buildCourse";
 
 export type SignableCourse = { title: string; intro: string; spots: Spot[] } & CourseMeta;
@@ -11,6 +12,8 @@ function canonical(course: SignableCourse): string {
   if (course.from !== undefined) meta.from = course.from;
   if (course.to !== undefined) meta.to = course.to;
   if (course.scene !== undefined) meta.scene = course.scene;
+  const trip = parseTrip(course.trip);
+  if (trip) meta.trip = trip;
   return JSON.stringify({
     title: course.title,
     intro: course.intro,

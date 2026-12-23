@@ -16,7 +16,7 @@ const PRICE = "4,900원";
 
 const ROWS: { label: string; free: string; premium: string }[] = [
   { label: "코스 만들기", free: "무제한", premium: "무제한" },
-  { label: "코스당 스팟", free: "3곳", premium: "5곳" },
+  { label: "장소 상세, 축제", free: "모두 보기", premium: "모두 보기" },
   { label: "공유 카드", free: "서비스 이름 표시", premium: "표시 없음" },
   { label: "체크인 기록", free: "없음", premium: "사진과 메모" },
   { label: "AI 여행기", free: "없음", premium: "있음" },
@@ -129,10 +129,10 @@ export default function PlanPage() {
           </span>
           <h1 className={`${heading} mt-3.5 text-title lg:text-[34px]`}>프리미엄이 시작됐어요</h1>
           <p className="mt-1.5 mb-[26px] text-[15px] leading-[1.65] text-text-sub lg:text-body">
-            이제 만드는 코스부터 바로 달라져요.
+            저장한 코스에서 바로 기록을 시작할 수 있어요.
           </p>
           <ul className="mb-[26px] border-y border-line py-[18px]">
-            {["코스마다 스팟 5곳", "서비스 이름 없는 공유 카드", "체크인 기록과 AI 여행기"].map((t) => (
+            {["서비스 이름 없는 공유 카드", "체크인 기록과 AI 여행기"].map((t) => (
               <li key={t} className="flex min-h-9 items-center gap-2.5 text-body">
                 <Icon name="check" size={20} className="text-primary" />
                 {t}
@@ -167,7 +167,7 @@ export default function PlanPage() {
             깊게 걷고 싶다면
           </h1>
           <p className="mt-2 mb-[22px] text-[15px] leading-[1.65] text-text-sub lg:mt-2.5 lg:mb-6 lg:text-body">
-            다섯 곳을 추천받고, 다녀온 기록을 여행기로 남겨 보세요.
+            다녀온 기록을 사진과 여행기로 남겨 보세요.
           </p>
           <table className="w-full">
             <caption className="sr-only">무료와 프리미엄 비교</caption>

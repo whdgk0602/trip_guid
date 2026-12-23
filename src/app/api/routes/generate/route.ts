@@ -11,7 +11,10 @@ import { extractPlaceNames, extractWithFallback } from "@/lib/server/extractPlac
 import { geocodePlace } from "@/lib/server/kakao";
 import { parseModelList, UpstreamError } from "@/lib/server/llm";
 import { resolveRoutePlaces } from "@/lib/server/resolveRoutePlaces";
-import { ruleBasedPlaceNames } from "@/lib/server/ruleBasedPlaceNames";
+import { plainPlaceNames, ruleBasedPlaceNames } from "@/lib/server/ruleBasedPlaceNames";
+import { loadSpotDetail } from "@/lib/server/tourCache";
+import { firstSentence } from "@/lib/spotDetail";
+import type { Trip } from "@/lib/trip";
 import { createTourSearch } from "@/lib/server/tourapi";
 import { createGenerateHandler } from "./handler";
 
@@ -50,10 +53,10 @@ const cachedLlmExtract = unstable_cache(
  * 같은 경로·같은 스팟 조합의 코스 텍스트 재사용 (NFR-5). 인자(places, spots)가 캐시 키에 포함되고,
  * 형식이 안 맞는 응답은 generateCourseText가 throw하므로 캐시되지 않는다.
  * 인자에 카카오 응답이 섞이면 캐시에 저장되므로 지명(query)만 받는다.
- * 프롬프트를 바꾸면 키 버전을 올릴 것 (v3: 장소 출처를 관광공사로 교체, 2026-12-23).
+ * 프롬프트를 바꾸면 키 버전을 올릴 것 (v4: 하루 여행 패키지 문구와 여행 조건, 2026-12-23).
  */
 const cachedCourseText = unstable_cache(
-  async (places: RoutePoint[], spots: Spot[]) =>
+  async (places: RoutePoint[], spots: Spot[], trip?: Trip) =>
     generateCourseText(places, spots, {
       apiKey: requireEnv("OPENROUTER_API_KEY"),
       models: parseModelList(requireEnv("OPENROUTER_MODEL")),
@@ -61,20 +64,32 @@ const cachedCourseText = unstable_cache(
       // ernie(1순위) 정상 응답이 ~6초 — 모델당 10초, 단계 전체도 10초를 넘기면 템플릿 문구로
       timeoutMs: 10_000,
       budgetMs: COURSE_TEXT_BUDGET_MS,
-    }),
-  ["course-text-v3"],
+    }, trip),
+  ["course-text-v4"],
   { revalidate: EXTRACT_CACHE_SECONDS },
 );
 
-function writeCourse(places: RoutePoint[], spots: Spot[]): Promise<Course> {
+/** 장소 설명의 바탕을 관광공사 소개글 첫 문장으로 채운다. 늦거나 실패하면 기본 문장 그대로 */
+const DETAIL_BUDGET_MS = 4_000;
+
+async function describe(spot: Spot): Promise<Spot> {
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), DETAIL_BUDGET_MS));
+  const detail = await Promise.race([loadSpotDetail(spot.id), timeout]).catch(() => null);
+  const lead = detail && firstSentence(detail.overview);
+  return lead ? { ...spot, description: lead } : spot;
+}
+
+function writeCourse(places: RoutePoint[], spots: Spot[], trip?: Trip): Promise<Course> {
   if (!process.env.OPENROUTER_API_KEY) {
-    return Promise.resolve(composeCourse(places, spots, null));
+    return Promise.resolve(composeCourse(places, spots, null, trip));
   }
-  return writeCourseWithFallback(places, spots, cachedCourseText);
+  return writeCourseWithFallback(places, spots, cachedCourseText, trip);
 }
 
 function extract(text: string): Promise<string[]> {
   const normalized = text.replace(/\s+/g, " ").trim();
+  const plain = plainPlaceNames(normalized);
+  if (plain) return Promise.resolve(plain);
   // 키가 없으면(로컬에서 의도적으로 비운 경우 등) LLM을 건너뛰고 규칙 기반만 사용
   if (!process.env.OPENROUTER_API_KEY) {
     return Promise.resolve(ruleBasedPlaceNames(normalized));
@@ -90,8 +105,10 @@ export const POST = createGenerateHandler({
       geocode: (name, near) => geocodePlace(name, kakao, near),
     });
   },
-  buildSpots: (places, count, seen) => {
-    return buildSpots(places, count, { search: createTourSearch({ apiKey: requireEnv("TOURAPI_KEY") }), seen });
+  buildSpots: async (places, count, seen, trip) => {
+    const search = createTourSearch({ apiKey: requireEnv("TOURAPI_KEY") });
+    const spots = await buildSpots(places, count, { search, seen, tastes: trip?.tastes });
+    return Promise.all(spots.map(describe));
   },
   writeCourse,
   sign: (course) => {

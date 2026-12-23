@@ -1,7 +1,13 @@
+import { tripFromQuery } from "@/lib/trip";
 import LandingClient from "./LandingClient";
 
-/** `/?text=…` — 에러 화면의 "문장 고치기"에서 적었던 문장을 그대로 돌려받는다 */
+/** 에러 화면의 "고쳐 적기"에서 적었던 내용과 고른 조건을 그대로 돌려받는다 */
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const { text } = await searchParams;
-  return <LandingClient initialText={typeof text === "string" ? text.slice(0, 300) : ""} />;
+  const query = await searchParams;
+  return (
+    <LandingClient
+      initialText={typeof query.text === "string" ? query.text.slice(0, 300) : ""}
+      initialTrip={tripFromQuery(query)}
+    />
+  );
 }

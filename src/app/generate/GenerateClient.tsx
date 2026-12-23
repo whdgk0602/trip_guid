@@ -10,28 +10,27 @@ import { BusScene, SceneStrip } from "@/components/SceneStrip";
 import { focusAfterClose } from "@/components/Modal";
 import ShareModal from "@/components/ShareModal";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SpotList } from "@/components/SpotList";
+import { CourseBody } from "@/components/CourseBody";
+import { CourseCover } from "@/components/CourseCover";
 import { container, noteBox, outlineButton, primaryButton, textButton } from "@/components/ui";
 import { getOrCreateAnonymousId } from "@/lib/anonymousId";
-import { splitTitle, toCardCourse, toCategory, type CourseMeta, type LockedSpot, type Spot } from "@/lib/course";
+import { routeLabel, splitTitle, toCardCourse, type CourseMeta, type Spot } from "@/lib/course";
 import { publishToGallery } from "@/lib/galleryClient";
-import { joinWithAnd, koreanCount } from "@/lib/korean";
 import { addSavedRoute, loadSavedRoutes, persistSavedRoutes, type Visibility } from "@/lib/savedRoutes";
 import { getTier, type Tier } from "@/lib/tier";
+import { tripQuery, type Trip } from "@/lib/trip";
 
 type GenerateResponse = CourseMeta & {
   title: string;
   intro: string;
   spots: Spot[];
-  /** 등급 기준 요청 개수 — 주변 장소가 부족하면 spots가 이보다 적음 */
+  /** 요청한 스팟 개수 — 주변 장소가 부족하면 spots가 이보다 적음 */
   requestedSpotCount?: number;
-  /** 무료 등급에서 잠긴 칸 (카테고리만) */
-  locked?: LockedSpot[];
   /** 갤러리 게시용 서버 서명 */
   signature?: string;
 };
 
-export default function GenerateClient({ text }: { text: string }) {
+export default function GenerateClient({ text, trip }: { text: string; trip?: Trip }) {
   const [elapsed, setElapsed] = useState(0);
   const [course, setCourse] = useState<GenerateResponse | null>(null);
   const [modal, setModal] = useState<"save" | "share" | null>(null);
@@ -46,9 +45,8 @@ export default function GenerateClient({ text }: { text: string }) {
 
   useEffect(() => {
     const anonymousId = getOrCreateAnonymousId(localStorage);
-    const currentTier = getTier(localStorage, anonymousId);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTier(currentTier);
+    setTier(getTier(localStorage, anonymousId));
 
     const startedAt = Date.now();
     const timer = setInterval(() => setElapsed(Date.now() - startedAt), 200);
@@ -56,7 +54,7 @@ export default function GenerateClient({ text }: { text: string }) {
     let cancelled = false;
     fetch("/api/routes/generate", {
       method: "POST",
-      body: JSON.stringify({ text, tier: currentTier, seen: seenRef.current }),
+      body: JSON.stringify({ text, trip, seen: seenRef.current }),
     })
       .then(async (response) => {
         const data = await response.json().catch(() => null);
@@ -75,7 +73,7 @@ export default function GenerateClient({ text }: { text: string }) {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [text, attempt]);
+  }, [text, trip, attempt]);
 
   function handleRetry() {
     if (course) seenRef.current = [...new Set([...seenRef.current, ...course.spots.map((s) => s.id)])];
@@ -90,9 +88,9 @@ export default function GenerateClient({ text }: { text: string }) {
     if (!course) return;
     const anonymousId = getOrCreateAnonymousId(localStorage);
     const existing = loadSavedRoutes(localStorage, anonymousId);
-    // 응답의 locked 등은 저장하지 않는다 — 보여줄 코스와 서명 대상만
-    const { title, intro, spots, signature, from, to, scene } = course;
-    const updated = addSavedRoute(existing, { title, intro, spots, signature, from, to, scene }, visibility);
+    // 보여줄 코스와 서명 대상만 저장한다
+    const { title, intro, spots, signature, from, to, scene, trip: savedTrip } = course;
+    const updated = addSavedRoute(existing, { title, intro, spots, signature, from, to, scene, trip: savedTrip }, visibility);
     persistSavedRoutes(localStorage, anonymousId, updated);
     setSaved(true);
     if (visibility === "public") {
@@ -116,10 +114,10 @@ export default function GenerateClient({ text }: { text: string }) {
     const fix = (
       <Link
         key="fix"
-        href={`/?text=${encodeURIComponent(text)}`}
+        href={`/?${tripQuery(text, trip)}`}
         className={`${view.retryFirst ? outlineButton : primaryButton} lg:flex-1`}
       >
-        문장 고치기
+        고쳐 적기
       </Link>
     );
     const retry = (
@@ -142,7 +140,7 @@ export default function GenerateClient({ text }: { text: string }) {
           </h1>
           <p className="mt-2.5 text-[15px] leading-[1.65] text-text-sub lg:text-body">{view.description}</p>
           <div className="my-7 rounded-control bg-surface px-4 py-3.5">
-            <p className="text-caption text-text-mute">적어주신 문장</p>
+            <p className="text-caption text-text-mute">적어주신 내용</p>
             <p className="text-[15px] leading-[1.65] break-words lg:text-body">{text}</p>
           </div>
           <div className="flex flex-col gap-2 lg:flex-row">{view.retryFirst ? [retry, fix] : [fix, retry]}</div>
@@ -155,13 +153,8 @@ export default function GenerateClient({ text }: { text: string }) {
   if (!course) return <LoadingView elapsed={elapsed} text={text} />;
 
   const card = toCardCourse(course);
-  const locked = course.locked ?? [];
   const requested = course.requestedSpotCount;
   const isFew = requested !== undefined && course.spots.length < requested;
-  const lockedKinds = [...new Set(locked.map((s) => toCategory(s.category)))].map((c) =>
-    c === "문화" ? "문화 공간" : c,
-  );
-
   const saveButton = (className: string) => (
     <button
       type="button"
@@ -198,9 +191,10 @@ export default function GenerateClient({ text }: { text: string }) {
       {modal === "share" && <ShareModal course={card} tier={tier} onClose={closeModal} />}
 
       <main className="mx-auto w-full max-w-[1168px] flex-1 lg:px-6 lg:pt-9 lg:pb-[72px]">
-        <div className="border-b-8 border-surface px-5 pt-5 pb-[26px] lg:border-0 lg:p-0">
+        <CourseCover spots={course.spots} className="lg:rounded-panel" />
+        <div className="px-5 pt-5 lg:p-0 lg:pt-7">
           <p className="mb-1 text-meta font-semibold text-primary lg:text-[15px]">
-            {card.from}에서 {card.to}, {course.spots.length}곳
+            {routeLabel(card.from, card.to)}
           </p>
           <h1 className="font-title text-title font-normal break-words lg:text-[clamp(27px,2.6vw,38px)]">
             {splitTitle(course.title).map((line) => (
@@ -215,24 +209,11 @@ export default function GenerateClient({ text }: { text: string }) {
         <div className="px-5 pt-7 lg:mt-11 lg:flex lg:items-start lg:justify-between lg:gap-20 lg:p-0">
           <div className="min-w-0 lg:max-w-[640px] lg:flex-1">
             {isFew && <p className={`${noteBox} mb-[22px]`}>주변 장소가 적어 {course.spots.length}개만 담았어요</p>}
-            <SpotList spots={course.spots} locked={locked} />
-            {locked.length > 0 && (
-              <div className="mt-[26px] rounded-[10px] bg-surface p-[18px] pb-2.5">
-                <p className="text-[15px] font-semibold">이 길에서 {koreanCount(locked.length)} 곳을 더 찾았어요</p>
-                <p className="text-meta text-text-sub">프리미엄이면 {joinWithAnd(lockedKinds)}까지 볼 수 있어요.</p>
-                <Link
-                  href="/plan"
-                  className="inline-flex min-h-11 items-center gap-1 text-meta font-semibold text-primary no-underline"
-                >
-                  프리미엄 알아보기
-                  <Icon name="next" size={14} />
-                </Link>
-              </div>
-            )}
+            <CourseBody spots={course.spots} trip={course.trip} />
           </div>
 
           <aside className="sticky top-6 hidden w-[320px] shrink-0 rounded-panel border border-line px-[22px] pt-[22px] pb-3 lg:block">
-            <p className="text-meta text-text-mute">적어주신 길</p>
+            <p className="text-meta text-text-mute">적어주신 내용</p>
             <p className="mb-[18px] text-[15px] leading-[1.65] break-words">{text}</p>
             <div className="flex flex-col gap-2">
               {saveButton("")}

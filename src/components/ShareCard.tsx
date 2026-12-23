@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type Ref } from "react";
-import { splitTitle, toCategory, type CardCourse } from "@/lib/course";
+import { routeLabel, splitTitle, toCategory, type CardCourse } from "@/lib/course";
 import { FALLBACK_IMAGE } from "./SpotPhoto";
 
 export type Ratio = "feed" | "story";
@@ -65,7 +65,7 @@ export function ShareCard({ course, ratio, watermark, ref }: Props) {
       )}
       <div className="px-16 pt-12">
         <p className="truncate text-[28px] leading-[1.6] font-semibold text-primary">
-          {course.from}에서 {course.to}
+          {routeLabel(course.from, course.to)}
         </p>
         <h2 className="mt-2.5 font-title leading-[1.3] font-normal tracking-[-0.04em]" style={{ fontSize: size }}>
           {lines.map((l) => (

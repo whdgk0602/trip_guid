@@ -96,7 +96,7 @@ describe("composeCourse", () => {
 
   test("falls back to the full template when nothing was generated", () => {
     const course = composeCourse(places, spots, null);
-    expect(course.title).toBe("망원동에서 망원한강공원까지");
+    expect(course.title).toBe("망원동에서 망원한강공원까지, 하루 여행");
     expect(course.spots).toEqual(spots);
   });
 });
@@ -116,7 +116,7 @@ describe("writeCourseWithFallback", () => {
     const course = await writeCourseWithFallback(places, spots, async () => {
       throw new UpstreamError("429");
     });
-    expect(course.title).toBe("망원동에서 망원한강공원까지");
+    expect(course.title).toBe("망원동에서 망원한강공원까지, 하루 여행");
     warn.mockRestore();
   });
 

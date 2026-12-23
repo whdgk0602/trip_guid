@@ -2,7 +2,7 @@ import { ruleBasedPlaceNames } from "@/lib/server/ruleBasedPlaceNames";
 
 export const LOADING_STEPS = [
   { done: "지명을 찾았어요", current: "지명을 찾고 있어요", pending: "지명을 찾을 거예요" },
-  { done: "주변 장소를 골랐어요", current: "주변 장소를 고르고 있어요", pending: "주변 장소를 고를 거예요" },
+  { done: "갈 만한 곳을 골랐어요", current: "갈 만한 곳을 고르고 있어요", pending: "갈 만한 곳을 고를 거예요" },
   { done: "코스 소개를 썼어요", current: "코스 소개를 쓰고 있어요", pending: "코스 소개를 쓸 거예요" },
 ] as const;
 
@@ -34,5 +34,5 @@ export const LOADING_TIPS = [
   "코스에 담기는 곳은 모두 한국관광공사에 등록된 실제 장소예요.",
   "저장한 코스는 로그인 없이 이 브라우저에 보관돼요.",
   "공개로 저장하면 갤러리에서 다른 사람도 이 길을 따라 걸을 수 있어요.",
-  "프리미엄이면 한 코스에 5곳까지 담기고, 다녀온 곳을 기록할 수 있어요.",
+  '"다시 만들기"를 누르면 이미 본 곳을 빼고 새로운 곳을 골라요.',
 ];

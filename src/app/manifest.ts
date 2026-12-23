@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: '데일리루트',
     short_name: '데일리루트',
-    description: '매일 지나는 길로 만드는 동네 여행',
+    description: '좋아하는 동네로 만드는 하루 여행',
     lang: 'ko',
     start_url: '/',
     display: 'standalone',

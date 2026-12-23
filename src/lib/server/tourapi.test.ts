@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { UpstreamError } from "./llm";
-import { classify, createTourSearch, toPhoto } from "./tourapi";
+import { classify, cleanTourText, createTourSearch, fetchFestivals, fetchSpotDetail, splitFactLines, toPhoto } from "./tourapi";
 
 const anchor = { x: 127.05, y: 37.54 };
 
@@ -104,4 +104,56 @@ describe("createTourSearch", () => {
     expect(error).toBeInstanceOf(UpstreamError);
     expect(error.message).not.toContain("secret-key");
   });
+});
+
+describe("fetchSpotDetail", () => {
+  const replies: Record<string, unknown> = {
+    detailCommon2: { contentid: "1", contenttypeid: "39", overview: "빵집이다.<br>2층도 있다." },
+    detailIntro2: { opentimefood: "- 10:00~20:00<br />- 마지막 주문 19:30", restdatefood: "", firstmenu: "소금빵" },
+    detailImage2: [
+      { originimgurl: "http://tong.visitkorea.or.kr/1.jpg", cpyrhtDivCd: "Type1" },
+      { originimgurl: "http://tong.visitkorea.or.kr/2.jpg", cpyrhtDivCd: "Type9" },
+    ],
+  };
+  const fetchFn = vi.fn(async (url: URL | RequestInfo) =>
+    tourResponse(replies[String(url).match(/KorService2\/(\w+)/)![1]]),
+  );
+
+  test("collects the overview, only the facts that exist, and usable photos", async () => {
+    const detail = await fetchSpotDetail("1", { apiKey: "k", fetchFn });
+    expect(detail?.overview).toBe("빵집이다.\n2층도 있다.");
+    expect(detail?.facts).toEqual([
+      { label: "이용시간", value: "10:00~20:00\n마지막 주문 19:30" },
+      { label: "대표 메뉴", value: "소금빵" },
+    ]);
+    expect(detail?.photos.map((p) => p.url)).toEqual(["https://tong.visitkorea.or.kr/1.jpg"]);
+  });
+
+  test("is null for an unknown place", async () => {
+    expect(await fetchSpotDetail("9", { apiKey: "k", fetchFn: vi.fn(async () => tourResponse("")) })).toBeNull();
+  });
+});
+
+test("splitFactLines breaks up run-together opening hours but keeps ranges and phone numbers", () => {
+  expect(splitFactLines("[평일]- 11:00~21:00- 준비시간 15:00~17:00[주말]- 12:00~20:00")).toBe(
+    "[평일]\n11:00~21:00\n준비시간 15:00~17:00\n[주말]\n12:00~20:00",
+  );
+  expect(splitFactLines("-11:00~20:30 -준비 시간 15:30~16:00-마지막 주문 20:00")).toBe(
+    "11:00~20:30\n준비 시간 15:30~16:00\n마지막 주문 20:00",
+  );
+  expect(splitFactLines("문의 02-123-4567, 10-12월 휴무")).toBe("문의 02-123-4567, 10-12월 휴무");
+});
+
+test("cleanTourText strips tags and entities", () => {
+  expect(cleanTourText('<a href="x">누리집</a>&nbsp; A&amp;B')).toBe("누리집 A&B");
+  expect(cleanTourText(undefined)).toBe("");
+});
+
+test("fetchFestivals reads dates and skips events without a location", async () => {
+  const event = { ...item("5", 0, { lclsSystm3: "EV010200", mapx: "127.0", mapy: "37.5" }), eventstartdate: "20261231", eventenddate: "20270101" };
+  const list = await fetchFestivals("2026-12-23", {
+    apiKey: "k",
+    fetchFn: vi.fn(async () => tourResponse([event, { ...event, mapx: "" }])),
+  });
+  expect(list).toMatchObject([{ id: "tour-5", start: "2026-12-31", end: "2027-01-01", isFestival: true }]);
 });
