@@ -1,38 +1,50 @@
-import Link from "next/link";
+"use client";
 
-/**
- * 공통 헤더 (시안: 모바일 로고 22px·메뉴 14px, 데스크톱 로고 26px·메뉴 16px, 내용 최대 폭 1200px).
- * premium이면 프리미엄 버튼이 짙은 색(이미 쓰는 중)으로 바뀐다 (시안 Checkin).
- * 배경은 투명 — 화면마다 감싼 영역의 배경색을 따른다.
- */
-export function SiteHeader({ nav = true, premium = false }: { nav?: boolean; premium?: boolean }) {
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
+import { getTier } from "@/lib/tier";
+
+const noSubscription = () => () => {};
+
+function readPremium(): boolean {
+  const id = localStorage.getItem("anonymousId");
+  return id !== null && getTier(localStorage, id) === "premium";
+}
+
+/** 공통 헤더. 지금 보는 메뉴는 초록색, 프리미엄 등급이면 "프리미엄 이용 중"으로 바뀐다 */
+export function SiteHeader() {
+  const pathname = usePathname();
+  const premium = useSyncExternalStore(noSubscription, readPremium, () => false);
+
+  const items = [
+    { href: "/gallery", label: "갤러리", active: pathname.startsWith("/gallery") },
+    { href: "/my", label: "내 코스", active: pathname.startsWith("/my") },
+    { href: "/plan", label: premium ? "프리미엄 이용 중" : "프리미엄", active: premium || pathname === "/plan" },
+  ];
+
   return (
-    <header className="mx-auto flex w-full max-w-[1200px] items-center justify-between py-3 pr-3 pl-5 lg:px-6 lg:py-[18px]">
-      <Link
-        href="/"
-        className="flex min-h-11 items-center gap-[7px] font-display text-[22px] text-ink no-underline lg:gap-[9px] lg:text-[26px]"
-      >
-        <img src="/logo.svg" alt="" width={26} height={26} />
-        데일리루트
-      </Link>
-      {nav && (
-        <nav aria-label="주요 메뉴" className="flex items-center gap-0.5 text-label font-medium lg:gap-0 lg:text-body">
-          <Link href="/gallery" className="flex h-11 items-center px-2 lg:px-4">
-            갤러리
-          </Link>
-          <Link href="/my" className="flex h-11 items-center px-2 lg:px-4">
-            내 코스
-          </Link>
-          <Link
-            href="/plan"
-            className={`ml-1 flex h-11 items-center rounded-pill px-3.5 font-bold ${
-              premium ? "bg-ink text-sun hover:text-sun" : "bg-sun"
-            }`}
-          >
-            프리미엄
-          </Link>
+    <header className="lg:border-b lg:border-line">
+      <div className="mx-auto flex w-full max-w-[1168px] items-center justify-between py-1.5 pr-[13px] pl-5 whitespace-nowrap max-[379px]:pl-3 lg:px-6 lg:py-2.5">
+        <Link href="/" className="flex min-h-11 items-center gap-1.5 text-[17px] font-semibold no-underline lg:text-[20px]">
+          <img src="/logo.svg" alt="" width={22} height={22} />
+          데일리루트
+        </Link>
+        <nav aria-label="주요 메뉴" className="flex text-[14px] lg:-mr-3.5 lg:text-[15px]">
+          {items.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={pathname === item.href ? "page" : undefined}
+              className={`flex h-11 items-center px-[7px] no-underline max-[379px]:px-[5px] lg:px-3.5 ${
+                item.active ? "font-semibold text-primary" : "font-medium"
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
-      )}
+      </div>
     </header>
   );
 }

@@ -22,12 +22,6 @@ describe("getGenerateErrorView", () => {
     }
   });
 
-  test("each error has its own illustration", () => {
-    expect(getGenerateErrorView("PLACE_NOT_FOUND").art).toBe("/error-place.svg");
-    expect(getGenerateErrorView("NO_NEARBY_SPOTS").art).toBe("/error-none.svg");
-    expect(getGenerateErrorView("UPSTREAM_ERROR").art).toBe("/error-temp.svg");
-  });
-
   test("GEOCODE_FAILED mentions spelling", () => {
     expect(getGenerateErrorView("GEOCODE_FAILED").description).toContain("철자");
   });

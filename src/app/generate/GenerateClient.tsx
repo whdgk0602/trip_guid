@@ -3,19 +3,20 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getGenerateErrorView, toGenerateErrorCode, type GenerateErrorCode } from "./generateError";
-import { getLoadingStep, LOADING_STEPS, LOADING_TIPS } from "./loadingPhase";
+import { getLoadingArea, getLoadingStep, LOADING_STEPS, LOADING_TIPS } from "./loadingPhase";
 import SaveModal from "./SaveModal";
-import ShareModal from "./ShareModal";
 import { Icon } from "@/components/Icon";
-import { splitTitle } from "@/components/ShareCard";
+import { BusScene, SceneStrip } from "@/components/SceneStrip";
+import { focusAfterClose } from "@/components/Modal";
+import ShareModal from "@/components/ShareModal";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SpotRoute } from "@/components/SpotRoute";
-import { StationSign } from "@/components/StationSign";
+import { SpotList } from "@/components/SpotList";
+import { container, noteBox, outlineButton, primaryButton, textButton } from "@/components/ui";
 import { getOrCreateAnonymousId } from "@/lib/anonymousId";
-import { toCardCourse, toCategory, type CourseMeta, type LockedSpot, type Spot } from "@/lib/course";
+import { splitTitle, toCardCourse, toCategory, type CourseMeta, type LockedSpot, type Spot } from "@/lib/course";
 import { publishToGallery } from "@/lib/galleryClient";
+import { joinWithAnd, koreanCount } from "@/lib/korean";
 import { addSavedRoute, loadSavedRoutes, persistSavedRoutes, type Visibility } from "@/lib/savedRoutes";
-import { SCENES } from "@/lib/scenes";
 import { getTier, type Tier } from "@/lib/tier";
 
 type GenerateResponse = CourseMeta & {
@@ -30,14 +31,6 @@ type GenerateResponse = CourseMeta & {
   signature?: string;
 };
 
-
-const primaryButton =
-  "flex min-h-[54px] items-center justify-center gap-2 rounded-pill bg-route px-[22px] font-display text-button text-white no-underline hover:text-white";
-const secondaryButton =
-  "flex min-h-[54px] items-center justify-center gap-2 rounded-pill border-2 border-ink px-[22px] font-display text-button text-ink no-underline";
-
-const KOREAN_COUNT = ["", "한", "두", "세", "네", "다섯"];
-
 export default function GenerateClient({ text }: { text: string }) {
   const [elapsed, setElapsed] = useState(0);
   const [course, setCourse] = useState<GenerateResponse | null>(null);
@@ -46,8 +39,8 @@ export default function GenerateClient({ text }: { text: string }) {
   const [tier, setTier] = useState<Tier>("free");
   const [errorCode, setErrorCode] = useState<GenerateErrorCode | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const saveButtonRef = useRef<HTMLButtonElement>(null);
-  const shareButtonRef = useRef<HTMLButtonElement>(null);
+  /** 모달을 연 버튼 — 닫으면 여기로 초점을 돌려준다 */
+  const openerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const anonymousId = getOrCreateAnonymousId(localStorage);
@@ -105,285 +98,209 @@ export default function GenerateClient({ text }: { text: string }) {
     }
   }
 
+  function openModal(kind: "save" | "share", opener: HTMLButtonElement) {
+    openerRef.current = opener;
+    setModal(kind);
+  }
+
+  function closeModal() {
+    setModal(null);
+    focusAfterClose(openerRef.current);
+  }
+
   if (errorCode) {
     const view = getGenerateErrorView(errorCode);
     const fix = (
-      <Link key="fix" href={`/?text=${encodeURIComponent(text)}`} className={primaryButton}>
+      <Link
+        key="fix"
+        href={`/?text=${encodeURIComponent(text)}`}
+        className={`${view.retryFirst ? outlineButton : primaryButton} lg:flex-1`}
+      >
         문장 고치기
       </Link>
     );
     const retry = (
-      <button key="retry" type="button" onClick={handleRetry} className={secondaryButton}>
+      <button
+        key="retry"
+        type="button"
+        onClick={handleRetry}
+        className={`${view.retryFirst ? primaryButton : outlineButton} lg:flex-1`}
+      >
         다시 시도
       </button>
     );
-    const buttons = view.retryFirst
-      ? [
-          <button key="retry" type="button" onClick={handleRetry} className={primaryButton}>
-            다시 시도
-          </button>,
-          <Link key="fix" href={`/?text=${encodeURIComponent(text)}`} className={secondaryButton}>
-            문장 고치기
-          </Link>,
-        ]
-      : [fix, retry];
 
     return (
-      <div className="flex min-h-screen flex-col bg-paper text-ink">
+      <div className="flex min-h-screen flex-col">
         <SiteHeader />
-        <main
-          role="alert"
-          className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-5 pt-7 pb-8 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-[72px] lg:gap-y-10 lg:px-6 lg:pt-14"
-        >
-          <div className="lg:flex-[1_1_420px]">
-            <img src={view.art} alt="" width={350} height={190} className="w-full max-w-[350px] lg:max-w-none" />
+        <main role="alert" className="mx-auto w-full max-w-[560px] px-5 pt-[72px] pb-12 lg:px-6 lg:pt-24">
+          <h1 className="font-title text-[25px] leading-[1.4] font-normal tracking-[-0.03em] lg:text-[34px]">
+            {view.title}
+          </h1>
+          <p className="mt-2.5 text-[15px] leading-[1.65] text-text-sub lg:text-body">{view.description}</p>
+          <div className="my-7 rounded-control bg-surface px-4 py-3.5">
+            <p className="text-caption text-text-mute">적어주신 문장</p>
+            <p className="text-[15px] leading-[1.65] break-words lg:text-body">{text}</p>
           </div>
-          <div className="flex flex-col gap-6 lg:flex-[1_1_420px] lg:gap-[18px]">
-            <div className="flex flex-col gap-2.5 lg:gap-[18px]">
-              <h1 className="font-display text-[32px] leading-[1.16] font-normal tracking-[-0.01em] lg:text-[48px]">
-                {view.title}
-              </h1>
-              <p className="text-body text-ink-2 lg:text-[18px]">{view.description}</p>
-            </div>
-            <div className="rounded-[14px] border-[1.5px] border-line bg-surface px-4 py-3.5">
-              <div className="mb-1 text-caption font-bold text-ink-3">적어주신 문장</div>
-              <p className="text-body break-words">{text}</p>
-            </div>
-            <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-wrap [&>*]:lg:px-8">{buttons}</div>
-          </div>
+          <div className="flex flex-col gap-2 lg:flex-row">{view.retryFirst ? [retry, fix] : [fix, retry]}</div>
         </main>
+        <SceneStrip src="/scenes/strip-error.svg" className="mt-auto" />
       </div>
     );
   }
 
-  if (!course) return <LoadingView elapsed={elapsed} />;
+  if (!course) return <LoadingView elapsed={elapsed} text={text} />;
 
   const card = toCardCourse(course);
-  const sky = SCENES[card.scene].sky;
   const locked = course.locked ?? [];
   const requested = course.requestedSpotCount;
   const isFew = requested !== undefined && course.spots.length < requested;
-  const titleLines = splitTitle(course.title, 2);
-
-  const heroText = (
-    <div className="flex flex-col gap-3.5 px-5 pt-5 lg:gap-[18px] lg:px-9 lg:pt-9 lg:pb-2">
-      <StationSign from={card.from} to={card.to} />
-      <h1 className="font-display text-title-1 font-normal tracking-[-0.01em] break-words lg:text-[50px] lg:leading-[1.16]">
-        {titleLines.map((line) => (
-          <span key={line} className="block">
-            {line}
-          </span>
-        ))}
-      </h1>
-      <p className="text-body font-medium lg:text-[18px]">{course.intro}</p>
-    </div>
+  const lockedKinds = [...new Set(locked.map((s) => toCategory(s.category)))].map((c) =>
+    c === "문화" ? "문화 공간" : c,
   );
 
-  const actions = (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-wrap">
-        <button
-          ref={saveButtonRef}
-          type="button"
-          onClick={() => setModal("save")}
-          disabled={saved}
-          className={`${primaryButton} lg:flex-[1_1_160px] disabled:opacity-70`}
-        >
-          <Icon name={saved ? "check" : "save"} />
-          {saved ? "저장했어요" : "저장하기"}
-        </button>
-        <button
-          ref={shareButtonRef}
-          type="button"
-          onClick={() => setModal("share")}
-          className={`${secondaryButton} lg:flex-[1_1_200px]`}
-        >
-          <Icon name="share" />
-          공유 카드 만들기
-        </button>
-      </div>
-      <div className="flex justify-center lg:justify-start">
-        <button
-          type="button"
-          onClick={handleRetry}
-          className="inline-flex min-h-11 items-center gap-1.5 px-3 text-[15px] font-bold underline underline-offset-4 lg:pl-1"
-        >
-          <Icon name="again" size={18} />
-          다시 만들기
-        </button>
-      </div>
-    </div>
+  const saveButton = (className: string) => (
+    <button
+      type="button"
+      onClick={(e) => openModal("save", e.currentTarget)}
+      disabled={saved}
+      className={`${primaryButton} ${className}`}
+    >
+      <Icon name={saved ? "check" : "save"} />
+      {saved ? "저장했어요" : "저장하기"}
+    </button>
   );
-
-  const upsell = locked.length > 0 && (
-    <aside className="flex flex-col gap-3.5 rounded-[20px] bg-sun p-5">
-      <div>
-        <h2 className="font-display text-[23px] leading-[1.22] font-normal">
-          이 길엔 {KOREAN_COUNT[locked.length] ?? locked.length} 정거장이 더 있어요
-        </h2>
-        <p className="mt-1.5 text-[15px] leading-[1.6]">
-          프리미엄이면 {[...new Set(locked.map((s) => toCategory(s.category)))].join("·")}까지,{" "}
-          {course.spots.length + locked.length}곳을 모두 볼 수 있어요.
-        </p>
-      </div>
-      <Link
-        href="/plan"
-        className="flex min-h-11 items-center self-start rounded-[22px] bg-ink px-5 font-display text-[17px] text-white no-underline hover:text-white"
-      >
-        프리미엄 살펴보기
-      </Link>
-    </aside>
+  const shareButton = (className: string) => (
+    <button
+      type="button"
+      onClick={(e) => openModal("share", e.currentTarget)}
+      className={`${outlineButton} ${className}`}
+    >
+      <Icon name="share" />
+      공유 카드
+    </button>
+  );
+  const retryButton = (
+    <button type="button" onClick={handleRetry} className={textButton}>
+      <Icon name="again" size={16} />
+      다시 만들기
+    </button>
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink" style={{ "--sky": sky } as React.CSSProperties}>
-      <div className="bg-(--sky) lg:bg-transparent">
-        <SiteHeader premium={tier === "premium"} />
-      </div>
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
 
-      {modal === "save" && (
-        <SaveModal
-          onSave={handleSave}
-          onClose={() => {
-            setModal(null);
-            saveButtonRef.current?.focus();
-          }}
-        />
-      )}
-      {modal === "share" && (
-        <ShareModal
-          course={card}
-          tier={tier}
-          onClose={() => {
-            setModal(null);
-            shareButtonRef.current?.focus();
-          }}
-        />
-      )}
+      {modal === "save" && <SaveModal onSave={handleSave} onClose={closeModal} />}
+      {modal === "share" && <ShareModal course={card} tier={tier} onClose={closeModal} />}
 
-      <main className="mx-auto flex w-full max-w-[1200px] flex-col lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-14 lg:gap-y-10 lg:px-6 lg:pt-4 lg:pb-16">
-        <div className="min-w-0 lg:flex-[1_1_440px]">
-          <div className="overflow-hidden bg-(--sky) lg:rounded-[32px]">
-            {heroText}
-            <img src={`/scenes/${card.scene}.svg`} alt="" className="mt-2 block w-full" />
+      <main className="mx-auto w-full max-w-[1168px] flex-1 lg:px-6 lg:pt-9 lg:pb-[72px]">
+        <div className="border-b-8 border-surface px-5 pt-5 pb-[26px] lg:border-0 lg:p-0">
+          <p className="mb-1 text-meta font-semibold text-primary lg:text-[15px]">
+            {card.from}에서 {card.to}, {course.spots.length}곳
+          </p>
+          <h1 className="font-title text-title font-normal break-words lg:text-[clamp(27px,2.6vw,38px)]">
+            {splitTitle(course.title).map((line) => (
+              <span key={line} className="block lg:inline">
+                {line}{" "}
+              </span>
+            ))}
+          </h1>
+          <p className="mt-3 text-body text-text-sub lg:mt-2 lg:text-[17px]">{course.intro}</p>
+        </div>
+
+        <div className="px-5 pt-7 lg:mt-11 lg:flex lg:items-start lg:justify-between lg:gap-20 lg:p-0">
+          <div className="min-w-0 lg:max-w-[640px] lg:flex-1">
+            {isFew && <p className={`${noteBox} mb-[22px]`}>주변 장소가 적어 {course.spots.length}개만 담았어요</p>}
+            <SpotList spots={course.spots} locked={locked} />
+            {locked.length > 0 && (
+              <div className="mt-[26px] rounded-[10px] bg-surface p-[18px] pb-2.5">
+                <p className="text-[15px] font-semibold">이 길에서 {koreanCount(locked.length)} 곳을 더 찾았어요</p>
+                <p className="text-meta text-text-sub">프리미엄이면 {joinWithAnd(lockedKinds)}까지 볼 수 있어요.</p>
+                <Link
+                  href="/plan"
+                  className="inline-flex min-h-11 items-center gap-1 text-meta font-semibold text-primary no-underline"
+                >
+                  프리미엄 알아보기
+                  <Icon name="next" size={14} />
+                </Link>
+              </div>
+            )}
           </div>
-          <div className="hidden pt-6 lg:block">{actions}</div>
-        </div>
 
-        <div className="flex min-w-0 flex-col gap-4 px-4 pt-[18px] pb-9 lg:flex-[1_1_440px] lg:px-0 lg:pt-0 lg:pb-0">
-          <p className="hidden pl-12 text-body leading-[1.5] text-ink-2 lg:block">“{text}”</p>
-          {isFew && (
-            <div className="flex gap-2 rounded-[14px] bg-mute px-4 py-3.5 text-label leading-[1.55] text-ink-2">
-              <Icon name="info" size={18} />
-              <span>주변 장소가 적어 {course.spots.length}개만 담았어요</span>
+          <aside className="sticky top-6 hidden w-[320px] shrink-0 rounded-panel border border-line px-[22px] pt-[22px] pb-3 lg:block">
+            <p className="text-meta text-text-mute">적어주신 길</p>
+            <p className="mb-[18px] text-[15px] leading-[1.65] break-words">{text}</p>
+            <div className="flex flex-col gap-2">
+              {saveButton("")}
+              {shareButton("")}
             </div>
-          )}
-          <SpotRoute spots={course.spots} locked={locked} />
-          {upsell}
-          <div className="pt-2 lg:hidden">{actions}</div>
+            <div className="flex justify-center">{retryButton}</div>
+          </aside>
         </div>
+        <div className="flex justify-center pt-3.5 pb-3 lg:hidden">{retryButton}</div>
       </main>
+
+      <div className="sticky bottom-0 z-10 flex gap-2 border-t border-line bg-white px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] lg:hidden">
+        {shareButton("flex-1 px-2!")}
+        {saveButton("flex-[1.5] px-2!")}
+      </div>
     </div>
   );
 }
 
-function LoadingView({ elapsed }: { elapsed: number }) {
+function LoadingView({ elapsed, text }: { elapsed: number; text: string }) {
   const step = getLoadingStep(elapsed);
   const tip = LOADING_TIPS[Math.floor(elapsed / 4000) % LOADING_TIPS.length];
 
-  const steps = (
-    <ol>
-      {LOADING_STEPS.map((s, i) => {
-        const done = i < step;
-        const current = i === step;
-        return (
-          <li key={s.title} className={`relative flex gap-4 ${i < LOADING_STEPS.length - 1 ? "pb-[22px]" : ""}`}>
-            {i < LOADING_STEPS.length - 1 && (
-              <div
-                aria-hidden
-                className={`absolute top-5 -bottom-5 left-3 w-2.5 ${done ? "bg-route-bright" : "bg-route-off"}`}
-              />
-            )}
-            <div className="relative size-[34px] shrink-0">
-              {done ? (
-                <div className="flex size-full items-center justify-center rounded-pill bg-ink text-white">
-                  <Icon name="check" size={20} />
-                </div>
-              ) : current ? (
-                <>
-                  <div className="absolute inset-0 animate-ping rounded-pill bg-route-bright opacity-30" />
-                  <div className="absolute inset-0 rounded-pill border-[9px] border-route bg-white" />
-                </>
-              ) : (
-                <div className="size-full rounded-pill border-[3px] border-line-strong bg-white" />
-              )}
-            </div>
-            <div className="pt-1">
-              <div className={`font-display text-title-3 lg:text-[26px] ${done || current ? "text-ink" : "text-ink-3"}`}>
-                {s.title}
-              </div>
-              {current && s.detail && <p className="text-label leading-[1.6] text-ink-2">{s.detail}</p>}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-
-  const tipBox = (
-    <div className="rounded-card bg-sun px-[18px] py-4 lg:mt-8 lg:max-w-[440px] lg:rounded-[20px] lg:px-[22px] lg:py-5">
-      <div className="mb-1 text-caption font-bold lg:text-label">기다리는 동안, 알아 두면 좋은 것</div>
-      <p className="text-body lg:text-[18px]">{tip}</p>
-    </div>
-  );
-
   return (
-    <div className="flex min-h-screen flex-col bg-sky-park text-ink">
-      <div className="hidden lg:block">
-        <SiteHeader />
-      </div>
-      <div
-        role="status"
-        aria-live="polite"
-        className="mx-auto flex w-full max-w-[1200px] flex-col lg:flex-row lg:flex-wrap lg:items-start lg:justify-between lg:gap-x-20 lg:gap-y-8 lg:px-6 lg:pt-6 lg:pb-10"
-      >
-        <div className="px-6 pt-11 pb-5 lg:flex-[1_1_420px] lg:p-0">
-          <h1 className="font-display text-title-1 font-normal tracking-[-0.01em] lg:text-[68px]">
-            동네를 한 바퀴
-            <br />
-            돌아보고 있어요
-          </h1>
-          <p className="mt-2.5 text-body text-[#35544A] lg:mt-3.5 lg:text-[19px]">보통 10초 안에 완성돼요</p>
-          <div className="hidden lg:block">{tipBox}</div>
-          <span className="sr-only">{LOADING_STEPS[step].title}</span>
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main className="flex flex-1 flex-col pt-11 lg:pt-[88px]">
+        <div className={`${container} contents lg:flex lg:justify-between lg:gap-20`}>
+          <div className="px-5 lg:p-0">
+            <h1 className="font-title text-[26px] leading-[1.4] font-normal tracking-[-0.03em] break-words lg:text-[40px]">
+              {getLoadingArea(text)}
+              <br />
+              둘러보고 있어요
+            </h1>
+            <p className="mt-1.5 text-[15px] leading-[1.65] text-text-mute lg:mt-2 lg:text-body">
+              보통 10초 안에 완성돼요
+            </p>
+          </div>
+
+          <div className="order-1 px-5 pb-8 lg:order-none lg:w-[380px] lg:shrink-0 lg:p-0">
+            <ol>
+              {LOADING_STEPS.map((s, i) => (
+                <li
+                  key={s.done}
+                  className={`flex min-h-[34px] items-center gap-2.5 text-[15px] ${
+                    i === step ? "font-semibold" : i > step ? "text-text-mute" : ""
+                  }`}
+                >
+                  {i < step ? (
+                    <Icon name="check" strokeWidth={2} className="text-primary" />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className={`mx-[5px] size-2 rounded-full ${i === step ? "animate-skeleton bg-primary" : "bg-[#CFCFCF]"}`}
+                    />
+                  )}
+                  {i < step ? s.done : i === step ? s.current : s.pending}
+                </li>
+              ))}
+            </ol>
+            <p role="status" className="sr-only">
+              {LOADING_STEPS[step].current}
+            </p>
+            <div className="mt-7 border-t border-line pt-5 lg:mt-5 lg:pt-[18px]">
+              <p className="text-caption text-text-mute">알고 있었나요?</p>
+              <p className="text-[15px] leading-[1.65]">{tip}</p>
+            </div>
+          </div>
         </div>
-        <div className="hidden rounded-sheet bg-paper p-8 lg:block lg:flex-[0_1_420px]">{steps}</div>
-      </div>
-
-      <BusScene />
-
-      <div className="flex flex-1 flex-col justify-between gap-6 bg-paper px-6 py-7 lg:hidden">
-        {steps}
-        {tipBox}
-      </div>
-    </div>
-  );
-}
-
-/** 버스는 제자리, 풍경 두 벌을 이은 띠가 흐른다 (README 3장 "생성 중") */
-function BusScene() {
-  return (
-    <div aria-hidden className="relative mt-auto h-[182px] overflow-hidden lg:h-[230px]">
-      <div className="absolute inset-y-0 left-0 flex w-max animate-scenery">
-        {[0, 1, 2, 3].map((i) => (
-          <img key={i} src="/scenes/yeonnam.svg" alt="" className="h-full w-auto max-w-none" />
-        ))}
-      </div>
-      <img
-        src="/bus.svg"
-        alt=""
-        className="absolute bottom-[6%] left-[38%] h-[24%] w-auto animate-bus lg:left-[45%]"
-      />
+        <BusScene className="mt-9 mb-7 lg:mt-auto lg:mb-[60px]" />
+      </main>
     </div>
   );
 }

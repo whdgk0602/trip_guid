@@ -43,6 +43,11 @@ yarn-error.log*
 # design handoff (reference only, not shipped)
 /MVP_DESIGN
 /dailyroute-handoff
+/dailyroute-handoff-final
+
+# photo check output (scripts/check-photos.mjs)
+/spots.json
+/photo-check.json
 
 # typescript
 *.tsbuildinfo

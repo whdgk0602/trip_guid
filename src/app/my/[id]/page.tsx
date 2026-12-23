@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { splitTitle } from "@/components/ShareCard";
+import { focusAfterClose } from "@/components/Modal";
+import ShareModal from "@/components/ShareModal";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SpotRoute } from "@/components/SpotRoute";
-import { Stamp } from "@/components/Stamp";
+import { SpotList } from "@/components/SpotList";
+import { noteBox, outlineButton, primaryButton, textButton } from "@/components/ui";
 import { getOrCreateAnonymousId } from "@/lib/anonymousId";
 import { compressPhoto } from "@/lib/checkinPhoto";
 import {
@@ -20,44 +21,25 @@ import {
   persistTravelogue,
   type Checkin,
 } from "@/lib/checkins";
-import { CATEGORY_FILE, toCardCourse, toCategory, type Spot } from "@/lib/course";
+import { splitTitle, toCardCourse, toCategory, type Spot } from "@/lib/course";
+import { koreanCount } from "@/lib/korean";
 import { loadSavedRoutes, type SavedRoute } from "@/lib/savedRoutes";
-import { SCENES } from "@/lib/scenes";
+import { splitStory, storyTitle } from "@/lib/story";
 import { getTier, type Tier } from "@/lib/tier";
 import { requestAiTravelogue } from "@/lib/travelogueClient";
 
-const KOREAN_COUNT = ["영", "한", "두", "세", "네", "다섯"];
-const CATEGORY_TEXT: Record<string, string> = {
-  카페: "text-cafe",
-  식당: "text-food",
-  공원: "text-park",
-  명소: "text-landmark",
-  문화: "text-culture",
-};
+/** 한 칸 배치, 내용 폭 최대 640px (시안 DCheckin, DStory) */
+const column = "mx-auto w-full max-w-[688px] px-5 lg:px-6";
+const storyHeading = "font-title text-[26px] leading-[1.4] font-normal tracking-[-0.03em] break-words";
 
-/** 모눈 점 종이 (체크인한 카드) */
-const DOT_PAPER = {
-  backgroundImage: "radial-gradient(circle, #C9D3CC 1.2px, transparent 1.3px)",
-  backgroundSize: "16px 16px",
-};
-
-function stampDate(iso?: string): string {
-  const d = iso ? new Date(iso) : new Date();
+function shortDate(iso: string): string {
+  const d = new Date(iso);
   return `${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 function longDate(iso?: string): string {
   const d = iso ? new Date(iso) : new Date();
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
-}
-
-function InfoNote({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={`flex gap-2 rounded-[14px] px-4 py-3.5 text-label leading-[1.55] text-ink-2 ${className}`}>
-      <Icon name="info" size={18} className="mt-0.5" />
-      <span>{children}</span>
-    </div>
-  );
 }
 
 type TravelogueStatus = "idle" | "generating" | "fallback";
@@ -76,9 +58,10 @@ export default function CourseDetailPage() {
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoNotice, setPhotoNotice] = useState<string | null>(null);
-  const [justStamped, setJustStamped] = useState<string | null>(null);
   const [showCourse, setShowCourse] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const courseRef = useRef<HTMLDivElement>(null);
+  const shareButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const id = getOrCreateAnonymousId(localStorage);
@@ -95,16 +78,16 @@ export default function CourseDetailPage() {
     }
   }, [params.id]);
 
-  if (route === undefined || tier === null) return <div className="min-h-screen bg-paper" />;
+  if (route === undefined || tier === null) return <div className="min-h-screen" />;
 
   if (route === null) {
     return (
-      <div className="flex min-h-screen flex-col bg-paper text-ink">
+      <div className="flex min-h-screen flex-col">
         <SiteHeader />
-        <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-          <h1 className="font-display text-title-2 font-normal">코스를 찾을 수 없어요</h1>
-          <p className="text-body text-ink-2">이 브라우저에 저장된 코스가 아니거나 지워졌어요.</p>
-          <Link href="/my" className="font-bold underline underline-offset-4">
+        <main className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
+          <h1 className="font-title text-title font-normal">코스를 찾을 수 없어요</h1>
+          <p className="text-[15px] text-text-sub">이 브라우저에 저장된 코스가 아니거나 지워졌어요.</p>
+          <Link href="/my" className={`${primaryButton} mt-4 px-7`}>
             내 코스로 돌아가기
           </Link>
         </main>
@@ -113,9 +96,6 @@ export default function CourseDetailPage() {
   }
 
   const card = toCardCourse(route);
-  const sky = SCENES[card.scene].sky;
-  const titleLines = splitTitle(route.title, 2);
-  const isPremium = tier === "premium";
   const checkedIds = new Set(checkins.map((c) => c.spotId));
   const checkedCount = route.spots.filter((s) => checkedIds.has(s.id)).length;
   const complete = isRouteComplete(route.spots, checkins);
@@ -133,7 +113,7 @@ export default function CourseDetailPage() {
     setPhoto(dataUrl);
   }
 
-  /** "다녀왔어요"만 눌러도 완료 — 메모·사진은 선택 (README 3장) */
+  /** "다녀왔어요"만 눌러도 완료 — 메모·사진은 선택 (전달 문서 6장) */
   function handleCheckin(spotId: string) {
     if (!route) return;
     const updated = addCheckin(checkins, spotId, note.trim(), photo ?? undefined, new Date().toISOString());
@@ -145,7 +125,6 @@ export default function CourseDetailPage() {
       spotId,
     );
     setCheckins(saved);
-    setJustStamped(spotId);
     setSelected(null);
     setNote("");
     setPhoto(null);
@@ -170,82 +149,60 @@ export default function CourseDetailPage() {
     }
   }
 
-  const backLink = (
-    <Link
-      href="/my"
-      className="-ml-1 inline-flex min-h-11 items-center gap-2 text-body font-medium lg:text-label lg:font-bold"
-    >
-      <Icon name="back" size={22} />
-      내 코스
-    </Link>
-  );
-
-  const title = (
-    <h1 className="mt-5 font-display text-title-1 font-normal tracking-[-0.01em] lg:text-[44px] lg:leading-[1.16]">
-      {titleLines.map((l) => (
-        <span key={l} className="block">
-          {l}
-        </span>
-      ))}
-    </h1>
+  const heading = (
+    <>
+      <Link href="/my" className={`${textButton} -ml-1.5`}>
+        <Icon name="back" />내 코스
+      </Link>
+      <h1 className="font-title text-[25px] leading-[1.4] font-normal tracking-[-0.03em] break-words">
+        {splitTitle(route.title).map((l) => (
+          <span key={l} className="block">
+            {l}
+          </span>
+        ))}
+      </h1>
+    </>
   );
 
   // ── 무료: 잠김 ──────────────────────────────────────────────
-  if (!isPremium) {
+  if (tier !== "premium") {
     return (
-      <div className="flex min-h-screen flex-col bg-paper text-ink" style={{ "--sky": sky } as React.CSSProperties}>
-        <div className="bg-(--sky)">
-          <SiteHeader />
-          <div className="mx-auto max-w-[1200px] px-5 pb-8 lg:px-6">
-            {backLink}
-            {title}
-          </div>
-        </div>
-        <main className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 pt-6 pb-10">
-          <div aria-hidden className="rounded-[24px] bg-surface p-6" style={DOT_PAPER}>
-            <div className="flex items-center gap-3">
-              {(["seongsu", "yeonnam"] as const).map((s, i) => (
-                <div
-                  key={s}
-                  className="w-[38%] bg-white p-1.5 pb-5 shadow-photo"
-                  style={{ rotate: i === 0 ? "-4deg" : "3deg" }}
-                >
-                  <div className="aspect-square overflow-hidden" style={{ background: SCENES[s].sky }}>
-                    <img src={`/scenes/${s}.svg`} alt="" className="h-full w-full object-cover object-bottom" />
-                  </div>
-                </div>
-              ))}
-              <Stamp date={stampDate()} size={84} />
+      <div className="flex min-h-screen flex-col">
+        <SiteHeader />
+        <main className={`${column} pb-8 lg:pt-8 lg:pb-[72px]`}>
+          {heading}
+          <div className="mt-[22px] flex items-center gap-3 rounded-[10px] border border-line px-4 pt-3.5 pb-4">
+            <CheckMark done />
+            <div>
+              <p className="text-caption text-text-mute">기록 예시</p>
+              <p className="font-title text-body">창가 자리에 앉으니 하늘이 분홍색.</p>
             </div>
-            <p className="mt-6 font-memo text-memo">“오늘 지나온 길에 한 줄씩 남겨 보세요.”</p>
           </div>
-          <div className="flex flex-col gap-2 px-1">
-            <h2 className="font-display text-title-2 font-normal">다녀온 길을 기록으로 남겨 보세요</h2>
-            <p className="text-body text-ink-2">
-              스팟마다 도장을 찍고 메모와 사진을 남길 수 있어요. 모두 다녀오면 AI가 여행기도 써 드려요.
-            </p>
-          </div>
-          <Link
-            href="/plan"
-            className="flex min-h-[54px] items-center justify-center gap-2 rounded-pill bg-route font-display text-button text-white no-underline hover:text-white"
-          >
-            <Icon name="lock" />
-            프리미엄 살펴보기
+          <h2 className="mt-[26px] text-section font-semibold tracking-[-0.02em]">다녀온 길을 기록해 보세요</h2>
+          <p className="mt-1.5 mb-5 text-[15px] leading-[1.65] text-text-sub">
+            스팟마다 메모와 사진을 남기고, 모두 다녀오면 AI가 여행기로 정리해 드려요. 프리미엄에서 쓸 수 있어요.
+          </p>
+          <Link href="/plan" className={primaryButton}>
+            프리미엄 알아보기
           </Link>
-          <button
-            type="button"
-            onClick={() => {
-              setShowCourse(true);
-              requestAnimationFrame(() => courseRef.current?.scrollIntoView({ behavior: "smooth" }));
-            }}
-            className="mx-auto min-h-11 px-3 font-display text-[18px] underline underline-offset-4"
-          >
-            코스만 볼게요
-          </button>
+          {!showCourse && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCourse(true);
+                  requestAnimationFrame(() => courseRef.current?.scrollIntoView({ behavior: "smooth" }));
+                }}
+                className={textButton}
+              >
+                코스만 볼게요
+              </button>
+            </div>
+          )}
           {showCourse && (
-            <div ref={courseRef} className="flex flex-col gap-4 pt-2">
-              <p className="px-1 text-body text-ink-2">{route.intro}</p>
-              <SpotRoute spots={route.spots} />
+            <div ref={courseRef} className="mt-7 border-t border-line pt-6">
+              <p className="mb-6 text-body text-text-sub">{route.intro}</p>
+              <SpotList spots={route.spots} />
             </div>
           )}
         </main>
@@ -260,213 +217,217 @@ export default function CourseDetailPage() {
       .filter((at): at is string => Boolean(at))
       .sort()
       .pop();
+    const photoOf = (spot: Spot) => checkins.find((c) => c.spotId === spot.id)?.photo;
     const photos = route.spots
-      .map((s) => checkins.find((c) => c.spotId === s.id)?.photo)
-      .filter((p): p is string => Boolean(p))
+      .flatMap((s) => {
+        const url = photoOf(s);
+        return url ? [{ url, name: s.name }] : [];
+      })
       .slice(0, 3);
 
     if (travelogueStatus === "generating") {
       return (
-        <div className="flex min-h-screen flex-col bg-sky-park text-ink">
-          <SiteHeader premium />
-          <main
-            role="status"
-            className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center gap-6 px-6 pb-20 text-center"
-          >
-            <Stamp date={stampDate(lastAt)} size={120} animate />
-            <h1 className="font-display text-title-1 font-normal lg:text-title-1-lg">
+        <div className="flex min-h-screen flex-col">
+          <SiteHeader />
+          <main role="status" className={`${column} pt-11 lg:pt-[88px]`}>
+            <h1 className={`${storyHeading} lg:text-[38px]`}>
               메모를 모아
               <br />
               여행기를 쓰고 있어요
             </h1>
-            <p className="text-body text-[#35544A]">
-              다녀온 {KOREAN_COUNT[route.spots.length] ?? route.spots.length} 곳을 순서대로 떠올리는 중이에요
+            <p className="mt-1.5 text-[15px] leading-[1.65] text-text-mute">
+              다녀온 {koreanCount(route.spots.length)} 곳을 순서대로 떠올리는 중이에요
             </p>
+            {photos.length > 0 && (
+              <div className="mt-8 grid grid-cols-3 gap-1.5">
+                {photos.map((p) => (
+                  <img key={p.name} src={p.url} alt="" className="h-28 w-full rounded-md object-cover lg:h-[180px]" />
+                ))}
+              </div>
+            )}
+            <div aria-hidden className="mt-[26px] flex animate-skeleton flex-col gap-3.5">
+              {[100, 94, 98, 60, 100, 88, 42].map((w, i) => (
+                <div key={i} className="h-3.5 rounded bg-skeleton" style={{ width: `${w}%` }} />
+              ))}
+            </div>
           </main>
         </div>
       );
     }
 
+    const paragraphs = splitStory(travelogue ?? "", photos.length);
+    // 여행기 공유 카드에는 본인이 체크인에 올린 사진을 넣는다
+    const shareCourse = {
+      ...card,
+      spots: card.spots.map((s) => {
+        const url = photoOf(s);
+        return url ? { ...s, photo: { url, source: "user" as const, credit: "", canExport: true } } : s;
+      }),
+    };
+    const rewrite = (label: string, className: string) => (
+      <button type="button" onClick={handleGenerateTravelogue} className={className}>
+        <Icon name="again" size={16} />
+        {label}
+      </button>
+    );
+
     return (
-      <div className="flex min-h-screen flex-col bg-sky-park text-ink">
-        <SiteHeader premium />
-        <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 pb-10 lg:px-6">
-          <button
-            type="button"
-            onClick={() => setView("checkin")}
-            className="-ml-1 inline-flex min-h-11 items-center gap-2 self-start text-label font-bold"
-          >
-            <Icon name="back" size={22} />
+      <div className="flex min-h-screen flex-col">
+        <SiteHeader />
+        {sharing && (
+          <ShareModal
+            course={shareCourse}
+            tier={tier}
+            onClose={() => {
+              setSharing(false);
+              focusAfterClose(shareButtonRef.current);
+            }}
+          />
+        )}
+        <main className={`${column} pb-8 lg:pt-8 lg:pb-[72px]`}>
+          <button type="button" onClick={() => setView("checkin")} className={`${textButton} -ml-1.5`}>
+            <Icon name="back" />
             체크인 기록
           </button>
-          <article className="flex flex-col gap-8 rounded-sheet bg-surface px-6 py-8 lg:flex-row lg:items-center lg:gap-16 lg:px-16 lg:py-16">
-            <div className="flex flex-1 flex-col gap-5">
-              <p className="text-label font-bold text-route">
-                {longDate(lastAt)}, {card.from}
-              </p>
-              <h1 className="font-display text-title-1 font-normal lg:text-[56px] lg:leading-[1.16]">
-                {card.from}에서 {card.to}까지
-                <br />
-                걸은 날
-              </h1>
-              <p className="text-story whitespace-pre-line">{travelogue}</p>
-              {travelogueStatus === "fallback" && (
-                <InfoNote className="bg-mute">지금은 AI가 여행기를 쓰지 못해서 기본 문장으로 채워 두었어요.</InfoNote>
-              )}
-            </div>
-            <div
-              aria-hidden
-              className="relative flex min-h-[200px] flex-wrap items-center justify-center gap-3 lg:w-[420px] lg:shrink-0"
-            >
-              {photos.map((p, i) => (
-                <div
-                  key={i}
-                  className="w-[46%] bg-white p-1.5 pb-5 shadow-photo lg:w-[48%]"
-                  style={{ rotate: `${[-3, 4, -2][i]}deg` }}
-                >
-                  <img src={p} alt="" className="aspect-square w-full object-cover" />
-                </div>
+          <article className="pt-3 pb-9 lg:pt-4 lg:pb-11">
+            <h1 className={`${storyHeading} lg:text-[38px]`}>{storyTitle(card.from, card.to)}</h1>
+            <p className="mt-2 text-meta text-text-mute">
+              {longDate(lastAt)}, {card.from}
+            </p>
+            <div className="mt-[26px] flex flex-col gap-[26px]">
+              {Array.from({ length: Math.max(paragraphs.length, photos.length) }, (_, i) => (
+                <Fragment key={i}>
+                  {paragraphs[i] && <p className="text-story break-words">{paragraphs[i]}</p>}
+                  {photos[i] && (
+                    <img
+                      src={photos[i].url}
+                      alt={`${photos[i].name}에서 찍은 사진`}
+                      className="block h-[230px] w-full rounded object-cover lg:h-[420px]"
+                    />
+                  )}
+                </Fragment>
               ))}
-              <Stamp date={stampDate(lastAt)} size={116} rotate={-12} />
             </div>
           </article>
-          <div className="flex justify-center pt-2">
-            <button
-              type="button"
-              onClick={handleGenerateTravelogue}
-              className={
-                travelogueStatus === "fallback"
-                  ? "flex min-h-[54px] w-full items-center justify-center gap-2 rounded-pill bg-route px-8 font-display text-button text-white lg:w-auto"
-                  : "inline-flex min-h-11 items-center gap-1.5 px-3 text-[15px] font-bold underline underline-offset-4"
-              }
-            >
-              <Icon name="again" size={18} />
-              AI로 다시 만들기
-            </button>
-          </div>
+          {travelogueStatus === "fallback" ? (
+            <>
+              <p className={`${noteBox} mb-3.5`}>지금은 AI가 여행기를 쓰지 못해서 기본 문장으로 채워 두었어요.</p>
+              {rewrite("AI로 다시 만들기", `${primaryButton} w-full`)}
+            </>
+          ) : (
+            <div className="flex gap-2">
+              {rewrite("다시 쓰기", `${outlineButton} flex-1 px-2!`)}
+              <button
+                ref={shareButtonRef}
+                type="button"
+                onClick={() => setSharing(true)}
+                className={`${primaryButton} flex-[1.5] px-2! lg:flex-1`}
+              >
+                <Icon name="share" />
+                공유 카드
+              </button>
+            </div>
+          )}
         </main>
       </div>
     );
   }
 
   // ── 체크인 ────────────────────────────────────────────────
-  const remaining = route.spots.length - checkedCount;
-
-  const hero = (
-    <div className={`overflow-hidden lg:rounded-[32px] ${complete ? "bg-sun" : "bg-(--sky)"}`}>
-      <div className="px-5 pt-2 pb-8 lg:px-9 lg:pt-9">
-        {backLink}
-        {title}
-        <Progress spots={route.spots} checked={checkedIds} />
-        {complete ? (
-          <div className="mt-5 flex flex-col gap-4">
-            <p className="font-display text-title-3">
-              {KOREAN_COUNT[route.spots.length] ?? route.spots.length} 정거장 모두 다녀왔어요!
-            </p>
-            <button
-              type="button"
-              onClick={handleGenerateTravelogue}
-              className="flex min-h-[54px] items-center justify-center gap-2 rounded-pill bg-ink px-6 font-display text-button text-white"
-            >
-              <Icon name="pen" />
-              AI 여행기 만들기
-            </button>
-          </div>
-        ) : (
-          <>
-            <p className="mt-4 text-body">
-              {route.spots.length}곳 중 {checkedCount}곳을 다녀왔어요. {KOREAN_COUNT[remaining] ?? remaining} 정거장
-              남았어요.
-            </p>
-            <InfoNote className="mt-5 hidden bg-surface/80 lg:flex">
-              모두 다녀오면 AI가 오늘의 메모로 여행기를 써 드려요.
-            </InfoNote>
-          </>
-        )}
-      </div>
-      <img src={`/scenes/${card.scene}.svg`} alt="" className="hidden w-full lg:block" />
-    </div>
-  );
-
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink" style={{ "--sky": sky } as React.CSSProperties}>
-      <div className={complete ? "bg-sun lg:bg-transparent" : "bg-(--sky) lg:bg-transparent"}>
-        <SiteHeader premium />
-      </div>
-      <main className="mx-auto flex w-full max-w-[1200px] flex-col lg:flex-row lg:items-start lg:gap-14 lg:px-6 lg:pt-4 lg:pb-16">
-        <div className="lg:sticky lg:top-4 lg:w-[488px] lg:shrink-0">{hero}</div>
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main className={`${column} pb-8 lg:pt-8 lg:pb-[72px]`}>
+        {heading}
+        <div
+          role="progressbar"
+          aria-label="다녀온 스팟"
+          aria-valuemin={0}
+          aria-valuemax={route.spots.length}
+          aria-valuenow={checkedCount}
+          className="mt-4 h-1 overflow-hidden rounded-full bg-line"
+        >
+          <div className="h-full bg-primary" style={{ width: `${(checkedCount / route.spots.length) * 100}%` }} />
+        </div>
+        <p className="mt-2 text-meta text-text-sub">
+          {complete
+            ? `${route.spots.length}곳을 모두 다녀왔어요`
+            : `${route.spots.length}곳 중 ${checkedCount}곳 다녀왔어요`}
+        </p>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 pt-5 pb-10 lg:p-0">
-          {photoNotice && (
-            <p role="alert" className="rounded-[14px] bg-food-bg px-4 py-3 text-label font-medium text-danger">
-              {photoNotice}
-            </p>
-          )}
-          <ol>
-            {route.spots.map((spot, i) => {
-              const checkin = checkins.find((c) => c.spotId === spot.id);
-              const prevDone = i > 0 && checkedIds.has(route.spots[i - 1].id);
-              return (
-                <li key={spot.id} className="relative flex gap-3.5 pb-3.5">
-                  {i > 0 && (
-                    <span
-                      aria-hidden
-                      className={`absolute top-0 left-3 h-[37px] w-2.5 ${prevDone ? "bg-route-bright" : "bg-route-off"}`}
-                    />
-                  )}
-                  {i < route.spots.length - 1 && (
-                    <span
-                      aria-hidden
-                      className={`absolute top-[37px] bottom-0 left-3 w-2.5 ${checkin ? "bg-route-bright" : "bg-route-off"}`}
-                    />
-                  )}
-                  {checkin ? (
-                    <span className="relative mt-5 flex size-[34px] shrink-0 items-center justify-center rounded-pill bg-ink text-sun">
-                      <Icon name="check" size={18} label="다녀옴" />
-                    </span>
-                  ) : (
-                    <span className="relative mt-5 flex size-[34px] shrink-0 items-center justify-center rounded-pill border-4 border-ink bg-surface font-display text-[17px]">
-                      {i + 1}
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    {checkin ? (
-                      <DoneCard spot={spot} checkin={checkin} animate={justStamped === spot.id} />
-                    ) : current === spot.id ? (
-                      <form
-                        className="flex flex-col gap-3 rounded-card bg-surface p-4"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          handleCheckin(spot.id);
-                        }}
-                      >
-                        <SpotHead spot={spot} />
-                        <label htmlFor={`note-${spot.id}`} className="mt-1 text-label font-bold">
-                          한 줄 메모
-                        </label>
+        {complete && (
+          <button
+            type="button"
+            onClick={travelogue ? () => setView("story") : handleGenerateTravelogue}
+            className={`${primaryButton} mt-[18px] w-full`}
+          >
+            {travelogue ? "여행기 다시 보기" : "AI 여행기 만들기"}
+          </button>
+        )}
+        {photoNotice && (
+          <p role="alert" className="mt-4 rounded-control bg-surface px-3.5 py-3 text-meta text-danger">
+            {photoNotice}
+          </p>
+        )}
+
+        <ol className="mt-2.5">
+          {route.spots.map((spot) => {
+            const checkin = checkins.find((c) => c.spotId === spot.id);
+            return (
+              <li key={spot.id} className="border-b border-line py-5">
+                {checkin ? (
+                  <>
+                    <SpotHead spot={spot} done date={checkin.at && shortDate(checkin.at)} />
+                    {(checkin.photo || checkin.note) && (
+                      <div className="flex flex-col gap-2.5 pt-2.5 pl-[38px]">
+                        {checkin.photo && (
+                          <img
+                            src={checkin.photo}
+                            alt={`${spot.name} 사진`}
+                            className="block h-[168px] w-full rounded-control object-cover lg:h-[320px]"
+                          />
+                        )}
+                        {checkin.note && (
+                          <p className="font-title text-body leading-[1.6] break-words">{checkin.note}</p>
+                        )}
+                      </div>
+                    )}
+                  </>
+                ) : current === spot.id ? (
+                  <>
+                    <SpotHead spot={spot} />
+                    <form
+                      className="flex flex-col gap-2 pt-3 pl-[38px]"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleCheckin(spot.id);
+                      }}
+                    >
+                      <label className="text-caption text-text-mute">
+                        한 줄 메모
                         <input
-                          id={`note-${spot.id}`}
                           value={note}
                           maxLength={200}
                           onChange={(e) => setNote(e.target.value)}
                           placeholder="어떤 순간이 기억에 남았나요?"
-                          className="h-12 rounded-field border-[1.5px] border-control bg-surface px-4 text-body placeholder:text-ink-3"
+                          className="mt-1 block h-[46px] w-full rounded-control border border-line-strong px-3 text-body text-text"
                         />
-                        {photo ? (
-                          <div className="flex items-center gap-3">
-                            <img src={photo} alt="고른 사진" className="size-20 rounded-field object-cover" />
-                            <button
-                              type="button"
-                              onClick={() => setPhoto(null)}
-                              className="min-h-11 px-2 text-label font-bold underline underline-offset-4"
-                            >
-                              사진 빼기
-                            </button>
-                          </div>
-                        ) : (
-                          <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-field border-2 border-dashed border-ink-3 font-display text-[18px] focus-within:outline-3 focus-within:outline-ink">
+                      </label>
+                      {photo && (
+                        <div className="flex items-center gap-3">
+                          <img src={photo} alt="고른 사진" className="size-20 rounded-control object-cover" />
+                          <button type="button" onClick={() => setPhoto(null)} className={textButton}>
+                            사진 빼기
+                          </button>
+                        </div>
+                      )}
+                      <div className="flex gap-2">
+                        {!photo && (
+                          <label
+                            className={`${outlineButton} min-h-[46px]! flex-1 px-2! text-[15px]! focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary`}
+                          >
                             <Icon name="cam" />
-                            사진 1장 넣기
+                            사진
                             <input
                               type="file"
                               accept="image/*"
@@ -475,106 +436,58 @@ export default function CourseDetailPage() {
                             />
                           </label>
                         )}
-                        <button
-                          type="submit"
-                          className="flex min-h-[54px] items-center justify-center rounded-pill bg-route font-display text-button text-white"
-                        >
+                        <button type="submit" className={`${primaryButton} min-h-[46px]! flex-2 px-2! text-[15px]!`}>
                           다녀왔어요
                         </button>
-                      </form>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelected(spot.id);
-                          setNote("");
-                          setPhoto(null);
-                        }}
-                        className="block w-full rounded-card bg-surface p-4 text-left"
-                        aria-label={`${spot.name} 기록하기`}
-                      >
-                        <SpotHead spot={spot} />
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          {!complete && (
-            <InfoNote className="bg-mute lg:hidden">모두 다녀오면 AI가 오늘의 메모로 여행기를 써 드려요.</InfoNote>
-          )}
-          {travelogue && (
-            <button
-              type="button"
-              onClick={() => setView("story")}
-              className="min-h-11 self-start px-1 font-bold underline underline-offset-4"
-            >
-              여행기 다시 보기
-            </button>
-          )}
-        </div>
+                      </div>
+                    </form>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelected(spot.id);
+                      setNote("");
+                      setPhoto(null);
+                    }}
+                    className="-my-2 block w-full py-2 text-left"
+                    aria-label={`${spot.name} 기록하기`}
+                  >
+                    <SpotHead spot={spot} />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {!complete && (
+          <p className="mt-[18px] text-caption text-text-mute">모두 다녀오면 AI가 메모를 모아 여행기를 써 드려요.</p>
+        )}
       </main>
     </div>
   );
 }
 
-function SpotHead({ spot }: { spot: Spot }) {
-  const category = toCategory(spot.category);
+function CheckMark({ done = false }: { done?: boolean }) {
   return (
-    <div className="flex items-start gap-3.5">
-      <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-        <span className={`text-label font-bold ${CATEGORY_TEXT[category]}`}>{category}</span>
-        <h3 className="font-display text-title-3">{spot.name}</h3>
-      </div>
-      <img src={`/categories/${CATEGORY_FILE[category]}.svg`} alt="" className="size-12 shrink-0 rounded-[14px]" />
+    <span
+      className={`flex size-[26px] shrink-0 items-center justify-center rounded-full ${
+        done ? "bg-primary text-white" : "border-[1.5px] border-line-strong"
+      }`}
+    >
+      {done && <Icon name="check" size={16} strokeWidth={2} label="다녀옴" />}
+    </span>
+  );
+}
+
+function SpotHead({ spot, done, date }: { spot: Spot; done?: boolean; date?: string }) {
+  return (
+    <div className="flex min-h-[30px] items-center gap-3">
+      <CheckMark done={done} />
+      <h3 className="min-w-0 flex-1 text-[17px] leading-[1.6] font-semibold break-words">
+        {spot.name} <span className="text-meta font-normal text-text-mute">{toCategory(spot.category)}</span>
+      </h3>
+      {date && <span className="text-caption text-text-mute">{date}</span>}
     </div>
-  );
-}
-
-function DoneCard({ spot, checkin, animate }: { spot: Spot; checkin: Checkin; animate: boolean }) {
-  const category = toCategory(spot.category);
-  return (
-    <article className="flex gap-3 rounded-card bg-surface p-4" style={DOT_PAPER}>
-      <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-        <span className={`text-label font-bold ${CATEGORY_TEXT[category]}`}>{category}</span>
-        <h3 className="font-display text-title-3">{spot.name}</h3>
-        {checkin.note && <p className="mt-1 font-memo text-memo break-words">{checkin.note}</p>}
-        <div className="mt-2">
-          <Stamp date={stampDate(checkin.at)} animate={animate} />
-        </div>
-      </div>
-      {checkin.photo && (
-        <div
-          className="w-[42%] max-w-[200px] shrink-0 self-start bg-white p-1.5 pb-5 shadow-photo"
-          style={{ rotate: "2deg" }}
-        >
-          <img src={checkin.photo} alt={`${spot.name}에서 찍은 사진`} className="aspect-square w-full object-cover" />
-        </div>
-      )}
-    </article>
-  );
-}
-
-function Progress({ spots, checked }: { spots: Spot[]; checked: Set<string> }) {
-  return (
-    <ol aria-label="다녀온 정거장" className="mt-5 flex items-center">
-      {spots.map((s, i) => {
-        const done = checked.has(s.id);
-        const nextDone = i < spots.length - 1 && done && checked.has(spots[i + 1].id);
-        return (
-          <li key={s.id} className={`flex items-center ${i < spots.length - 1 ? "flex-1" : ""}`}>
-            <span
-              role="img"
-              aria-label={`${s.name} ${done ? "다녀옴" : "아직"}`}
-              className={`block size-[22px] shrink-0 rounded-pill border-4 ${done ? "border-ink bg-sun" : "border-control bg-white"}`}
-            />
-            {i < spots.length - 1 && (
-              <span aria-hidden className={`h-2 flex-1 ${nextDone ? "bg-route-bright" : "bg-route-off"}`} />
-            )}
-          </li>
-        );
-      })}
-    </ol>
   );
 }

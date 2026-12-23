@@ -50,6 +50,7 @@
 | 백엔드 아키텍처 | 별도 서비스로 분리하지 않고 Next.js API Routes(Route Handlers, `src/app/api/`)로 시작. 같은 레포·같은 Vercel 배포에 포함. 별도 런타임(예: Python) 백엔드가 필요해지면 그때 모노레포/레포 분리로 확장 |
 | LLM | OpenRouter **무료 모델**(유료 크레딧 없음). 모델 폴백·단계별 시간 예산·결과 캐시, 실패 시 규칙 기반 추출/템플릿 문구로 대체 — LLM 장애로 생성 자체가 실패하지 않게 |
 | 갤러리 저장소 | Upstash Redis(Vercel 연동, REST). **공개 코스만** 서버에 저장, 비공개는 localStorage. 생성 API의 HMAC 서명으로 위조 차단, 소유자는 `sha256(anonymousId)`만 저장 |
+| 장소 이미지 | 사진이 없거나 깨지면 공용 이미지 하나(`public/images/spot-fallback.png`). 시안의 예시 사진은 서비스에 쓰지 않음. 여행기에는 본인이 올린 사진만 |
 | 서버 코드 구조 | 외부 호출을 주입받는 `handler.ts`(테스트 대상) + 실제 연결만 하는 `route.ts`. 서버 로직은 `src/lib/server/` |
 
 ## 프로젝트 구조

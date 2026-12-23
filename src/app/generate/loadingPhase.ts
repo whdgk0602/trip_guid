@@ -1,7 +1,9 @@
+import { ruleBasedPlaceNames } from "@/lib/server/ruleBasedPlaceNames";
+
 export const LOADING_STEPS = [
-  { title: "지명 찾는 중", detail: "적어주신 문장에서 역과 동네를 읽고 있어요" },
-  { title: "주변 장소 고르는 중", detail: "걸어서 갈 만한 곳을 살펴보고 있어요" },
-  { title: "코스 쓰는 중", detail: "제목과 소개를 쓰고 있어요" },
+  { done: "지명을 찾았어요", current: "지명을 찾고 있어요", pending: "지명을 찾을 거예요" },
+  { done: "주변 장소를 골랐어요", current: "주변 장소를 고르고 있어요", pending: "주변 장소를 고를 거예요" },
+  { done: "코스 소개를 썼어요", current: "코스 소개를 쓰고 있어요", pending: "코스 소개를 쓸 거예요" },
 ] as const;
 
 /** 단계 전환 시각(ms). 서버가 진행 상황을 알려주지 않아 시간으로 넘긴다 */
@@ -17,6 +19,14 @@ export function getLoadingStep(elapsedMs: number): number {
     if (elapsedMs >= at) step = i;
   });
   return step;
+}
+
+/** 제목 첫 줄 ("둘러보고 있어요" 앞). 문장에서 지명을 못 찾으면 "동네를" */
+export function getLoadingArea(text: string): string {
+  const names = ruleBasedPlaceNames(text);
+  if (names.length === 0) return "동네를";
+  if (names.length === 1) return `${names[0]} 주변을`;
+  return `${names[0]}에서 ${names[names.length - 1]}까지`;
 }
 
 /** 대기 중 안내. 동네 이야기는 사실 확인이 필요해서, 서비스에 대한 사실만 쓴다 */

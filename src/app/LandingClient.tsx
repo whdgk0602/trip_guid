@@ -3,23 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CourseCard, SceneArt } from "@/components/CourseCard";
+import { CourseCard } from "@/components/CourseCard";
+import { Icon } from "@/components/Icon";
+import { SceneStrip } from "@/components/SceneStrip";
 import { SiteHeader } from "@/components/SiteHeader";
-import { toCardCourse, toCategory } from "@/lib/course";
+import { CoverImage } from "@/components/SpotPhoto";
+import { container, textButton } from "@/components/ui";
+import { courseSummary } from "@/lib/course";
 import { fetchGallery, type PublicCourse } from "@/lib/galleryClient";
 import { isValidRouteInput } from "./validateRouteInput";
 
 const EXAMPLES = [
-  { label: "성수역 → 서울숲 퇴근길", text: "퇴근길에 성수역에서 내려서 서울숲까지 걸어가요" },
-  { label: "대림역 → 강남역 출근길", text: "출근길에 대림역에서 2호선 갈아타고 강남역에서 내려요" },
-  { label: "망원시장 산책길", text: "주말에 망원시장에서 장 보고 망원한강공원까지 산책해요" },
+  "퇴근길에 성수역에서 내려서 서울숲까지 걸어가요",
+  "출근길에 대림역에서 2호선 갈아타고 강남역에서 내려요",
+  "토요일마다 망원시장에 들렀다가 한강까지 걸어요",
 ];
-
-/** "카페, 식당, 공원 3곳" */
-function spotSummary(spots: PublicCourse["spots"]): string {
-  const categories = [...new Set(spots.map((s) => toCategory(s.category)))];
-  return `${categories.join(", ")} ${spots.length}곳`;
-}
 
 export default function LandingClient({ initialText }: { initialText: string }) {
   const router = useRouter();
@@ -31,7 +29,7 @@ export default function LandingClient({ initialText }: { initialText: string }) 
     let cancelled = false;
     fetchGallery()
       .then((courses) => {
-        if (!cancelled) setPreview(courses.slice(0, 3));
+        if (!cancelled) setPreview(courses.slice(0, 4));
       })
       .catch(() => {});
     return () => {
@@ -48,166 +46,110 @@ export default function LandingClient({ initialText }: { initialText: string }) 
     router.push(`/generate?text=${encodeURIComponent(value.trim())}`);
   }
 
-  return (
-    <div className="flex min-h-screen flex-col overflow-hidden bg-paper text-ink">
-      <section className="relative bg-sky-day">
-        <SiteHeader />
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-[72px] gap-y-8 lg:px-6 lg:pt-11 lg:pb-5">
-          <div className="min-w-0 flex-[1_1_420px] px-5 pt-[22px] lg:px-0 lg:pt-0">
-            <h1 className="font-display text-display font-normal tracking-[-0.01em] lg:text-[clamp(44px,6.6vw,92px)] lg:leading-[1.16]">
-              <span className="lg:hidden">
-                당신의 출퇴근길은
-                <br />
-                누군가의
-                <br />
-                여행지입니다
-              </span>
-              <span className="hidden lg:inline">
-                당신의
-                <br />
-                출퇴근길은
-                <br />
-                누군가의
-                <br />
-                여행지입니다
-              </span>
-            </h1>
-            <p className="mt-3.5 max-w-[480px] text-body font-medium text-[#2F4A41] lg:mt-6 lg:text-[19px]">
-              매일 지나는 길을 한 문장으로 적어주세요.
-              <br className="lg:hidden" /> AI가 주변 장소를 골라 로컬 코스로 만들어 드려요.
-            </p>
-          </div>
+  function change(text: string) {
+    setValue(text);
+    setError(false);
+  }
 
-          <div className="relative z-[2] min-w-0 flex-[1_1_420px] px-4 lg:px-0">
-            <form
-              onSubmit={handleSubmit}
-              noValidate
-              className={`mt-6 rounded-panel border-2 bg-surface px-4 pt-[18px] pb-4 lg:mt-0 lg:px-6 lg:pt-6 lg:pb-5 ${
-                error ? "border-danger" : "border-ink"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="route" className="font-display text-[20px] lg:text-[24px]">
-                  오늘 어떤 길을 지나나요?
+  return (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main className="flex flex-1 flex-col">
+        <section className={`${container} flex gap-[72px] pt-7 lg:items-start lg:pt-16`}>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-title text-[30px] leading-[1.4] font-normal tracking-[-0.03em] max-[359px]:text-[26px] lg:text-[clamp(30px,3.2vw,46px)]">
+              당신의 출퇴근길은
+              <br />
+              누군가의 여행지입니다
+            </h1>
+            <p className="mt-2.5 mb-6 max-w-[460px] text-[15px] leading-[1.65] text-text-sub lg:mt-3.5 lg:mb-8 lg:text-[17px]">
+              매일 지나는 길을 한 문장으로 적으면, 주변의 갈 만한 곳을 골라 코스로 만들어 드려요.
+            </p>
+
+            <form onSubmit={handleSubmit} noValidate>
+              <div
+                className={`rounded-panel border pt-4 pr-3 pb-3 pl-4 has-[textarea:focus-visible]:border-primary ${
+                  error ? "border-danger" : "border-line-strong"
+                }`}
+              >
+                <label htmlFor="route" className="block text-meta font-semibold">
+                  오늘 지나는 길
                 </label>
-                <span className="text-caption font-medium whitespace-nowrap text-ink-3">{value.length} / 300</span>
+                <textarea
+                  id="route"
+                  rows={3}
+                  maxLength={300}
+                  value={value}
+                  onChange={(e) => change(e.target.value)}
+                  aria-invalid={error}
+                  aria-describedby={error ? "route-error" : undefined}
+                  placeholder="출근길에 대림역에서 2호선 갈아타고 강남역에서 내려요"
+                  className="mt-1.5 block h-[78px] w-full resize-none bg-transparent text-body leading-[1.6] focus-visible:outline-none"
+                />
+                <div className="flex items-center justify-between">
+                  <span className="text-caption text-text-mute">{value.length} / 300</span>
+                  <button
+                    type="submit"
+                    className="flex h-11 items-center rounded-control bg-primary px-[18px] text-[15px] font-semibold text-white"
+                  >
+                    코스 만들기
+                  </button>
+                </div>
               </div>
-              <textarea
-                id="route"
-                rows={3}
-                maxLength={300}
-                value={value}
-                onChange={(e) => {
-                  setValue(e.target.value);
-                  setError(false);
-                }}
-                aria-invalid={error}
-                aria-describedby={error ? "route-error" : undefined}
-                placeholder="출근길에 대림역에서 2호선 갈아타고 강남역에서 내려요"
-                className="mt-2.5 block h-[82px] w-full resize-none border-0 bg-transparent p-0 text-[17px] leading-[1.55] text-ink focus-visible:outline-none lg:h-[92px] lg:text-[19px]"
-              />
               {error && (
-                <p id="route-error" role="alert" className="mb-3 text-label leading-[1.5] font-medium text-danger">
+                <p id="route-error" role="alert" className="mt-2 text-meta text-danger">
                   조금만 더 길게 적어주세요. 10자부터 만들 수 있어요.
                 </p>
               )}
-              <button
-                type="submit"
-                className="flex h-[54px] w-full items-center justify-center rounded-pill bg-route font-display text-button text-white"
-              >
-                코스 만들기
-              </button>
-              <p className="mt-2.5 text-center text-caption text-ink-3">보통 10초 안에 완성돼요</p>
             </form>
 
-            <div className="pt-[18px]">
-              <p className="mx-1 mb-2.5 text-label font-bold">이런 길도 좋아요</p>
-              <div className="flex flex-wrap gap-2">
-                {EXAMPLES.map((ex) => (
-                  <button
-                    key={ex.label}
-                    type="button"
-                    onClick={() => {
-                      setValue(ex.text);
-                      setError(false);
-                    }}
-                    aria-pressed={value === ex.text}
-                    className={`h-11 rounded-pill border-[1.5px] border-ink px-4 text-label font-medium text-ink ${
-                      value === ex.text ? "bg-sun" : "bg-[#EAF4F2]"
-                    }`}
-                  >
-                    {ex.label}
-                  </button>
-                ))}
-              </div>
+            <div className="mt-5">
+              <p className="text-caption text-text-mute">이렇게 적어보세요</p>
+              {EXAMPLES.map((text) => (
+                <button
+                  key={text}
+                  type="button"
+                  onClick={() => change(text)}
+                  className="flex min-h-[46px] w-full items-center justify-between gap-3 border-b border-line py-2 text-left text-[15px] leading-[1.45]"
+                >
+                  {text}
+                  <Icon name="next" size={16} className="text-[#9A9A9A]" />
+                </button>
+              ))}
             </div>
           </div>
-        </div>
 
-        <img
-          src="/scenes/hero-mobile.svg"
-          alt="벽돌 건물과 나무 사이로 노선이 이어지는 동네 풍경"
-          className="-mt-1 block w-full lg:hidden"
-        />
-        <div
-          role="img"
-          aria-label="벽돌 공장, 전철, 시장, 숲길이 한 노선으로 이어지는 동네 풍경"
-          className="hidden h-[300px] w-full bg-[url(/scenes/hero-wide.svg)] bg-cover bg-bottom lg:block"
-        />
-      </section>
-
-      {preview.length > 0 && (
-        <section className="mx-auto w-full max-w-[1200px] pt-10 pb-11 lg:px-6 lg:py-[72px]">
-          <div className="flex flex-wrap items-end justify-between gap-3 pr-3 pl-5 lg:mb-7 lg:px-0">
-            <h2 className="font-display text-[28px] leading-[1.2] font-normal lg:text-title-2-lg">
-              다른 사람의 매일은
-              <br className="lg:hidden" /> 이런 여행이었어요
-            </h2>
-            <Link
-              href="/gallery"
-              className="flex h-11 items-center px-2 text-label font-bold whitespace-nowrap lg:px-3 lg:text-[17px] lg:underline lg:underline-offset-4"
-            >
-              <span className="lg:hidden">더 보기</span>
-              <span className="hidden lg:inline">갤러리 더 보기</span>
-            </Link>
-          </div>
-
-          <div className="flex flex-col gap-3 px-4 pt-5 lg:hidden">
-            {preview.slice(0, 2).map((c) => {
-              const card = toCardCourse(c);
-              return (
-                <Link
-                  key={c.id}
-                  href="/gallery"
-                  className="flex items-stretch overflow-hidden rounded-card bg-surface text-ink no-underline"
-                >
-                  <SceneArt scene={card.scene} className="w-[110px] shrink-0" />
-                  <div className="flex min-h-[120px] flex-col justify-center gap-1.5 p-4">
-                    <strong className="font-display text-[20px] leading-[1.25] font-normal text-balance">{c.title}</strong>
-                    <span className="text-label text-ink-3">{spotSummary(c.spots)}</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-
-          <div className="hidden grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-6 lg:grid">
-            {preview.map((c) => {
-              const card = toCardCourse(c);
-              return <CourseCard key={c.id} title={c.title} scene={card.scene} spots={c.spots} />;
-            })}
-          </div>
+          {/* 시안의 예시 사진 자리. 쓸 수 있는 사진이 생기기 전까지 공용 이미지를 쓴다 */}
+          <CoverImage className="hidden h-[520px] min-w-0 flex-1 rounded-[10px] lg:block" />
         </section>
-      )}
 
-      <div className="mx-auto w-full max-w-[1200px] px-5 pb-11 lg:px-6">
-        <p className="border-t-[1.5px] border-dashed border-[#A9B8AF] pt-5 text-label leading-[1.6] text-ink-2">
-          내가 만든 코스가 궁금하다면{" "}
-          <Link href="/my" className="inline-block px-1 py-2.5 font-bold underline underline-offset-4">
-            내 코스 보기
-          </Link>
-        </p>
-      </div>
+        {preview.length > 0 && (
+          <section className="mx-auto w-full max-w-[1168px] pt-12 lg:px-6 lg:pt-[88px]">
+            <div className="flex items-center justify-between px-5 lg:mb-[18px] lg:px-0">
+              <h2 className="text-section font-semibold tracking-[-0.02em] lg:text-section-lg">방금 올라온 코스</h2>
+              <Link href="/gallery" className={`${textButton} lg:text-[15px]`}>
+                더보기
+              </Link>
+            </div>
+            <ul className="flex gap-3 overflow-x-auto px-5 pt-2 pb-1 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:p-0">
+              {preview.map((c) => (
+                <li key={c.id} className="w-[216px] shrink-0 lg:w-auto">
+                  <Link href={`/gallery?course=${c.id}`} className="block no-underline">
+                    <CourseCard title={c.title} summary={courseSummary(c)} imageClass="h-[150px] lg:h-[190px]" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="mt-auto pt-11 lg:pt-[72px]">
+          <SceneStrip className="bg-[#F6F9F7]" />
+          <footer className={`${container} pt-5 pb-8 text-caption text-text-mute lg:pt-6 lg:pb-10 lg:text-meta`}>
+            데일리루트, 매일 지나는 길로 만드는 동네 여행
+          </footer>
+        </div>
+      </main>
     </div>
   );
 }

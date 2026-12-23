@@ -4,14 +4,19 @@
 /* 시안 공통: 링크 hover, 키보드 초점 */
 @layer base {
   a:hover {
-    color: var(--color-route);
+    color: var(--color-primary);
   }
   :where(a, button, textarea, input, select, [role="switch"]):focus-visible {
-    outline: 3px solid var(--color-ink);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
-  textarea::placeholder {
-    color: var(--color-ink-3);
+  textarea::placeholder,
+  input::placeholder {
+    color: var(--color-text-mute);
     opacity: 1;
+  }
+  button:not(:disabled),
+  label:has(input) {
+    cursor: pointer;
   }
 }

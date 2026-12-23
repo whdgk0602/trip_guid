@@ -135,6 +135,21 @@ https://trip-guid.vercel.app — GitHub `main` 연동 자동 배포. 이후 API 
 - [ ] 아이폰 Safari에서 이미지 저장·공유 창 확인 (README 8장 — 기기 필요)
 - [ ] 배포 후 운영 확인
 
+### 9. 최종 디자인 적용 🟡 (2026-12-23, 사진 연결·약관 결정 남음)
+`dailyroute-handoff-final/`(README가 기준, 레포에는 넣지 않음)을 전 화면에 적용. 8번 리디자인의 그림·색·글꼴을 대체한다.
+
+- [x] 토큰·글꼴(고운돋움 + Pretendard 직접 제공)·아이콘·파비콘·manifest 교체, 옛 그림 삭제
+- [x] 첫 화면, 만드는 중, 결과, 에러, 저장, 공유 카드, 내 코스, 체크인, 여행기, 갤러리, 프리미엄·결제
+- [x] 사진이 없거나 깨진 장소는 공용 이미지(`public/images/spot-fallback.png`). 시안의 예시 사진은 쓰지 않음
+- [x] 320/390/768/1024/1440px 가로 넘침 없음, 공유 카드 PNG 1080×1350 · 1080×1920 (Chrome)
+- [ ] 아이폰 Safari에서 공유 카드 이미지 저장 확인
+- [ ] 장소 사진 연결 — TourAPI 키 발급 → `scripts/check-photos.mjs`로 점검 → `Spot.photo` 채우기
+- [ ] **카카오 장소 데이터 저장 여부 결정** — 카카오 데브톡 답변(2026-09-17, 151720)은 장소 ID와 URL만 저장 가능하다고 함.
+  지금은 공개 코스의 장소명·주소·카테고리를 Redis에, 코스를 localStorage에, 검색 결과를 30일 캐시에 둔다. 데브톡 문의 후 구조 결정
+
+시안과 다르게 한 곳: 갤러리 카드는 코스 내용을 모달로 연다(공개 코스 상세 화면이 없어서), 첫 화면·프리미엄의 큰 사진은 공용 이미지,
+여행기 제목은 "A에서 B까지 걸은 날"로 고정(API가 본문만 반환), 잠긴 체크인의 예시 카드는 사진 없음.
+
 ### 남은 과제
 PRD의 P0(MVP)와 P2(체크인·AI 여행기)는 모두 운영 반영됨. 선택 개선만 남음:
 - [x] **무료 모델 교체 (2026-12-23)**: apodex 404·ernie 무료판 종료·particle/gemma/glm/intellect 429. 실제 프롬프트로 재측정 → `nemotron-3.5-super-vl`(추출 0.3~0.5s, 코스 2.0~2.4s, 여행기 1.1~1.4s, 메모에 없는 내용 안 지어냄) → `nemotron-3-ultra`(문장 좋음, 코스 4.1s) → `nemotron-3-nano-omni` → particle → gemma-26b. nemotron-3.5-lightning은 여행기에 영어 단어 섞여서 제외, flint·lfm 빈 응답. `.env.local`·`.env.example`·Vercel 3개 환경 반영

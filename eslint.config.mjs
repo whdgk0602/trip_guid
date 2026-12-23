@@ -20,6 +20,7 @@ const eslintConfig = defineConfig([
     // Design handoff reference bundle, not shipped product code.
     "MVP_DESIGN/**",
     "dailyroute-handoff/**",
+    "dailyroute-handoff-final/**",
   ]),
 ]);
 
