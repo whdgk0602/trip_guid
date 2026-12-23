@@ -46,6 +46,7 @@ function toSpot(candidate: Candidate, anchors: GeoPlace[]): Spot {
     category: label,
     description: `${anchor} 근처의 ${candidate.categoryDetail}.`,
     address: candidate.address,
+    ...(candidate.lat !== undefined && candidate.lng !== undefined && { lat: candidate.lat, lng: candidate.lng }),
     ...(candidate.photo && { photo: candidate.photo }),
   };
 }

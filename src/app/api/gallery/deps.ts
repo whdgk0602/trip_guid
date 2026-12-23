@@ -12,7 +12,7 @@ const globalForGallery = globalThis as unknown as { devGalleryStore?: GallerySto
  * Vercel Marketplace의 Upstash 연동이 넣어주는 KV_REST_API_* (직접 연결 시 UPSTASH_REDIS_REST_*).
  * 로컬에서 아직 값을 받아오지 않았다면 개발 서버에서만 메모리 저장소로 동작 — 운영에서는 오류.
  */
-function getStore(): GalleryStore {
+export function getStore(): GalleryStore {
   const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
   if (url && token) return createUpstashStore({ url, token });

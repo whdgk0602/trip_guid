@@ -26,6 +26,8 @@ export type Candidate = {
   /** 설명 문구에 쓰는 세부 종류 (예: "베이커리") */
   categoryDetail: string;
   address: string;
+  lat?: number;
+  lng?: number;
   photo?: SpotPhoto;
   /** 어느 경로 지점(anchor) 주변에서 찾았는지 — 경로 순서 */
   anchorIndex: number;

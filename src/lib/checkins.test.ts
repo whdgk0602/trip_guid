@@ -2,12 +2,14 @@ import { describe, expect, test } from "vitest";
 import {
   addCheckin,
   buildTravelogue,
+  deleteRouteRecords,
   isRouteComplete,
   loadCheckins,
   loadTravelogue,
   persistCheckins,
   persistCheckinsWithPhotoFallback,
   persistTravelogue,
+  removeCheckin,
 } from "./checkins";
 
 function createFakeStorage(initial: Record<string, string> = {}) {
@@ -179,5 +181,18 @@ describe("check-in photos", () => {
       saved: checkins,
       photoDropped: false,
     });
+  });
+});
+
+describe("removing records", () => {
+  test("removes one check-in", () => {
+    const both = addCheckin(addCheckin([], "spot-1", "a"), "spot-2", "b");
+    expect(removeCheckin(both, "spot-1").map((c) => c.spotId)).toEqual(["spot-2"]);
+  });
+
+  test("deletes only that course's check-ins and travelogue", () => {
+    const removed: string[] = [];
+    deleteRouteRecords({ removeItem: (key) => void removed.push(key) }, "me", "r1");
+    expect(removed).toEqual(["checkins:me:r1", "travelogue:me:r1"]);
   });
 });

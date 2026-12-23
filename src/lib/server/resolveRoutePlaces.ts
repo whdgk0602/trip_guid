@@ -1,4 +1,5 @@
-import { distanceKm, type GeoPlace } from "./kakao";
+import { distanceKm } from "@/lib/distance";
+import type { GeoPlace } from "./kakao";
 import { isInRegion, toRegion } from "./regions";
 
 const MAX_PLACES = 5;

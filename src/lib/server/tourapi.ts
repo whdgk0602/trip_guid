@@ -14,6 +14,8 @@ type TourItem = {
   title?: string;
   addr1?: string;
   dist?: string;
+  mapx?: string;
+  mapy?: string;
   firstimage?: string;
   cpyrhtDivCd?: string;
   lclsSystm3?: string;
@@ -120,6 +122,12 @@ async function fetchNearby({ x, y }: Point, { apiKey, fetchFn = fetch }: TourOpt
   return [data.response.body?.items?.item ?? []].flat();
 }
 
+function toCoordinates({ mapx, mapy }: TourItem): { lat?: number; lng?: number } {
+  const lng = Number(mapx);
+  const lat = Number(mapy);
+  return lng && lat ? { lat, lng } : {};
+}
+
 function toCandidates(items: TourItem[], anchorIndex: number): (Candidate & { distance: number })[] {
   return items
     .flatMap((item) => {
@@ -133,6 +141,7 @@ function toCandidates(items: TourItem[], anchorIndex: number): (Candidate & { di
           sourceKey: kind[0],
           categoryDetail: kind[1],
           address: item.addr1?.trim() ?? "",
+          ...toCoordinates(item),
           photo: toPhoto(item),
           anchorIndex,
           distance: Number(item.dist),
@@ -157,15 +166,10 @@ export function createTourSearch(options: TourOptions) {
         if (!loaded.has(key)) loaded.set(key, fetchNearby(anchor, options));
         return toCandidates((await loaded.get(key))!, index)
           .filter((c) => c.distance <= radiusM)
-          .map(({ id, name, sourceKey, categoryDetail, address, photo, anchorIndex }) => ({
-            id,
-            name,
-            sourceKey,
-            categoryDetail,
-            address,
-            photo,
-            anchorIndex,
-          }));
+          .map(({ distance: _distance, ...candidate }) => {
+            void _distance;
+            return candidate;
+          });
       }),
     );
     return lists.flat();

@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { getStore } from "@/app/api/gallery/deps";
+import { ShareLinkButton } from "@/components/ShareLinkButton";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SpotList } from "@/components/SpotList";
+import { primaryButton } from "@/components/ui";
+import { coverPhoto, splitTitle, toCardCourse } from "@/lib/course";
+import { getPublicCourse } from "@/lib/server/gallery";
+
+/** 비공개로 바꾸거나 지우면 링크도 바로 닫혀야 해서 미리 만들어 두지 않는다 */
+export const dynamic = "force-dynamic";
+
+const loadCourse = cache((id: string) => getPublicCourse(getStore(), id));
+
+export async function generateMetadata({ params }: PageProps<"/course/[id]">): Promise<Metadata> {
+  const course = await loadCourse((await params).id);
+  if (!course) return { title: "코스를 찾을 수 없어요 | 데일리루트", robots: { index: false } };
+
+  // 메신저가 미리보기를 자르므로 변경해도 되는 사진(1유형)만 쓰고, 없으면 공용 이미지
+  const photo = coverPhoto(course.spots);
+  const usable = photo?.canExport ? photo : undefined;
+  const description = usable ? `${course.intro} 사진 ${usable.credit}` : course.intro;
+  const images = [usable?.url ?? "/images/spot-fallback.png"];
+  return {
+    title: `${course.title} | 데일리루트`,
+    description,
+    openGraph: { type: "article", siteName: "데일리루트", locale: "ko_KR", title: course.title, description, images },
+    twitter: { card: "summary_large_image", title: course.title, description, images },
+  };
+}
+
+export default async function SharedCoursePage({ params }: PageProps<"/course/[id]">) {
+  const course = await loadCourse((await params).id);
+  if (!course) notFound();
+  const { from, to } = toCardCourse(course);
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-[688px] px-5 pt-5 pb-9 lg:px-6 lg:pt-11 lg:pb-[72px]">
+        <p className="mb-1 text-meta font-semibold text-primary lg:text-[15px]">
+          {from}에서 {to}, {course.spots.length}곳
+        </p>
+        <h1 className="font-title text-title font-normal break-words lg:text-[34px]">
+          {splitTitle(course.title).map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </h1>
+        <p className="mt-3 mb-8 text-body text-text-sub">{course.intro}</p>
+        <SpotList spots={course.spots} />
+        <div className="mt-9 flex flex-col gap-2 lg:flex-row">
+          <ShareLinkButton id={course.id} title={course.title} className="lg:flex-1" />
+          <Link href="/" className={`${primaryButton} lg:flex-1`}>
+            내 길로 코스 만들기
+          </Link>
+        </div>
+      </main>
+    </div>
+  );
+}

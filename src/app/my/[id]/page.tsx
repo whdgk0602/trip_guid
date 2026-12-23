@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { ConfirmModal } from "@/components/ConfirmModal";
+import { FilterTabs } from "@/components/FilterTabs";
 import { Icon } from "@/components/Icon";
 import { focusAfterClose } from "@/components/Modal";
+import { ShareLinkButton } from "@/components/ShareLinkButton";
 import ShareModal from "@/components/ShareModal";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SpotList } from "@/components/SpotList";
@@ -14,16 +17,20 @@ import { compressPhoto } from "@/lib/checkinPhoto";
 import {
   addCheckin,
   buildTravelogue,
+  deleteRouteRecords,
   isRouteComplete,
   loadCheckins,
   loadTravelogue,
+  persistCheckins,
   persistCheckinsWithPhotoFallback,
   persistTravelogue,
+  removeCheckin,
   type Checkin,
 } from "@/lib/checkins";
 import { isTourSpot, splitTitle, toCardCourse, toCategory, type Spot } from "@/lib/course";
+import { unpublishFromGallery } from "@/lib/galleryClient";
 import { koreanCount } from "@/lib/korean";
-import { loadSavedRoutes, type SavedRoute } from "@/lib/savedRoutes";
+import { loadSavedRoutes, persistSavedRoutes, removeSavedRoute, type SavedRoute } from "@/lib/savedRoutes";
 import { splitStory, storyTitle } from "@/lib/story";
 import { getTier, type Tier } from "@/lib/tier";
 import { requestAiTravelogue } from "@/lib/travelogueClient";
@@ -42,10 +49,16 @@ function longDate(iso?: string): string {
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
 
+const TABS = [
+  ["checkin", "체크인"],
+  ["course", "코스"],
+] as const;
+
 type TravelogueStatus = "idle" | "generating" | "fallback";
 
 export default function CourseDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const [anonymousId, setAnonymousId] = useState("");
   const [tier, setTier] = useState<Tier | null>(null);
   const [route, setRoute] = useState<SavedRoute | null | undefined>(undefined);
@@ -53,14 +66,16 @@ export default function CourseDetailPage() {
   const [travelogue, setTravelogue] = useState<string | null>(null);
   /** generating: AI 요청 중 / fallback: AI 실패로 기본 문장을 보여주는 중 (저장 안 함 → 다시 시도 가능) */
   const [travelogueStatus, setTravelogueStatus] = useState<TravelogueStatus>("idle");
-  const [view, setView] = useState<"checkin" | "story">("checkin");
+  const [view, setView] = useState<"checkin" | "course" | "story">("checkin");
   const [selected, setSelected] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoNotice, setPhotoNotice] = useState<string | null>(null);
-  const [showCourse, setShowCourse] = useState(false);
+  /** 이미 다녀온 스팟의 기록을 고치는 중 */
+  const [editing, setEditing] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<"course" | "checkin" | null>(null);
   const [sharing, setSharing] = useState(false);
-  const courseRef = useRef<HTMLDivElement>(null);
+  const confirmOpenerRef = useRef<HTMLButtonElement | null>(null);
   const shareButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -100,7 +115,7 @@ export default function CourseDetailPage() {
   const checkedCount = route.spots.filter((s) => checkedIds.has(s.id)).length;
   const complete = isRouteComplete(route.spots, checkins);
   const firstOpen = route.spots.find((s) => !checkedIds.has(s.id))?.id ?? null;
-  const current = selected && !checkedIds.has(selected) ? selected : firstOpen;
+  const current = editing ?? (selected && !checkedIds.has(selected) ? selected : firstOpen);
 
   async function handlePhotoChange(file: File | null) {
     if (!file) return;
@@ -113,10 +128,51 @@ export default function CourseDetailPage() {
     setPhoto(dataUrl);
   }
 
+  /** 기록 칸을 비우고 다른 스팟으로 옮긴다. 다녀온 스팟이면 남긴 내용을 채운다 */
+  function openForm(spotId: string | null) {
+    const saved = checkins.find((c) => c.spotId === spotId);
+    setEditing(saved ? spotId : null);
+    setSelected(spotId);
+    setNote(saved?.note ?? "");
+    setPhoto(saved?.photo ?? null);
+    setPhotoNotice(null);
+  }
+
+  function handleRemoveCheckin(): boolean {
+    if (!route || !editing) return false;
+    const updated = removeCheckin(checkins, editing);
+    persistCheckins(localStorage, anonymousId, route.id, updated);
+    setCheckins(updated);
+    setConfirming(null);
+    openForm(null);
+    return true;
+  }
+
+  /** 공개 코스는 갤러리에서 먼저 내린다 — 실패한 채 지우면 내릴 방법이 없어진다 */
+  async function handleDeleteCourse(): Promise<boolean> {
+    if (!route) return false;
+    if (route.visibility === "public" && !(await unpublishFromGallery(route.id, anonymousId))) return false;
+    persistSavedRoutes(
+      localStorage,
+      anonymousId,
+      removeSavedRoute(loadSavedRoutes(localStorage, anonymousId), route.id),
+    );
+    deleteRouteRecords(localStorage, anonymousId, route.id);
+    router.replace("/my");
+    return true;
+  }
+
+  function closeConfirm() {
+    setConfirming(null);
+    focusAfterClose(confirmOpenerRef.current);
+  }
+
   /** "다녀왔어요"만 눌러도 완료 — 메모·사진은 선택 (전달 문서 6장) */
   function handleCheckin(spotId: string) {
     if (!route) return;
-    const updated = addCheckin(checkins, spotId, note.trim(), photo ?? undefined, new Date().toISOString());
+    // 고칠 때는 다녀온 날짜를 그대로 둔다
+    const before = checkins.find((c) => c.spotId === spotId);
+    const updated = addCheckin(checkins, spotId, note.trim(), photo ?? undefined, before ? before.at : new Date().toISOString());
     const { saved, photoDropped } = persistCheckinsWithPhotoFallback(
       localStorage,
       anonymousId,
@@ -125,9 +181,7 @@ export default function CourseDetailPage() {
       spotId,
     );
     setCheckins(saved);
-    setSelected(null);
-    setNote("");
-    setPhoto(null);
+    openForm(null);
     setPhotoNotice(
       photoDropped ? "브라우저 저장 공간이 부족해 이 사진은 저장하지 못했어요. 기록은 저장됐어요." : null,
     );
@@ -164,47 +218,98 @@ export default function CourseDetailPage() {
     </>
   );
 
-  // ── 무료: 잠김 ──────────────────────────────────────────────
+  const isPublic = route.visibility === "public";
+  const actions = (
+    <div className="mt-5 flex gap-2">
+      <button
+        ref={shareButtonRef}
+        type="button"
+        onClick={() => setSharing(true)}
+        className={`${outlineButton} flex-1 px-2!`}
+      >
+        <Icon name="share" />
+        공유 카드
+      </button>
+      {isPublic && <ShareLinkButton id={route.id} title={route.title} className="flex-1 px-2!" />}
+    </div>
+  );
+  const deleteButton = (
+    <div className="mt-6 flex justify-center">
+      <button
+        type="button"
+        onClick={(e) => {
+          confirmOpenerRef.current = e.currentTarget;
+          setConfirming("course");
+        }}
+        className={textButton}
+      >
+        코스 지우기
+      </button>
+    </div>
+  );
+  const modals = (
+    <>
+      {sharing && (
+        <ShareModal
+          course={card}
+          tier={tier}
+          onClose={() => {
+            setSharing(false);
+            focusAfterClose(shareButtonRef.current);
+          }}
+        />
+      )}
+      {confirming === "course" && (
+        <ConfirmModal
+          title="코스를 지울까요?"
+          description={[
+            checkins.length > 0 && "체크인 기록과 여행기도 함께 지워져요.",
+            isPublic && "갤러리에서 내려가고, 보낸 링크도 열리지 않아요.",
+            "지우면 되돌릴 수 없어요.",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          confirmLabel="지우기"
+          failure="갤러리에서 내리지 못해 지우지 않았어요. 잠시 후 다시 시도해 주세요."
+          onConfirm={handleDeleteCourse}
+          onClose={closeConfirm}
+        />
+      )}
+      {confirming === "checkin" && (
+        <ConfirmModal
+          title="이 기록을 지울까요?"
+          description="메모와 사진이 지워지고, 다녀오지 않은 곳으로 돌아가요."
+          confirmLabel="지우기"
+          onConfirm={handleRemoveCheckin}
+          onClose={closeConfirm}
+        />
+      )}
+    </>
+  );
+
+  // ── 무료: 코스를 보여주고, 기록 기능은 아래에서 안내 ─────────────
   if (tier !== "premium") {
     return (
       <div className="flex min-h-screen flex-col">
         <SiteHeader />
+        {modals}
         <main className={`${column} pb-8 lg:pt-8 lg:pb-[72px]`}>
           {heading}
-          <div className="mt-[22px] flex items-center gap-3 rounded-[10px] border border-line px-4 pt-3.5 pb-4">
-            <CheckMark done />
-            <div>
-              <p className="text-caption text-text-mute">기록 예시</p>
-              <p className="font-title text-body">창가 자리에 앉으니 하늘이 분홍색.</p>
-            </div>
+          <p className="mt-3 text-body text-text-sub">{route.intro}</p>
+          {actions}
+          <div className="mt-8">
+            <SpotList spots={route.spots} />
           </div>
-          <h2 className="mt-[26px] text-section font-semibold tracking-[-0.02em]">다녀온 길을 기록해 보세요</h2>
-          <p className="mt-1.5 mb-5 text-[15px] leading-[1.65] text-text-sub">
-            스팟마다 메모와 사진을 남기고, 모두 다녀오면 AI가 여행기로 정리해 드려요. 프리미엄에서 쓸 수 있어요.
-          </p>
-          <Link href="/plan" className={primaryButton}>
-            프리미엄 알아보기
-          </Link>
-          {!showCourse && (
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCourse(true);
-                  requestAnimationFrame(() => courseRef.current?.scrollIntoView({ behavior: "smooth" }));
-                }}
-                className={textButton}
-              >
-                코스만 볼게요
-              </button>
-            </div>
-          )}
-          {showCourse && (
-            <div ref={courseRef} className="mt-7 border-t border-line pt-6">
-              <p className="mb-6 text-body text-text-sub">{route.intro}</p>
-              <SpotList spots={route.spots} />
-            </div>
-          )}
+          <section className="mt-9 rounded-[10px] bg-surface p-[18px]">
+            <h2 className="text-[17px] font-semibold tracking-[-0.02em]">다녀온 길을 기록해 보세요</h2>
+            <p className="mt-1 mb-4 text-meta leading-[1.65] text-text-sub">
+              스팟마다 메모와 사진을 남기고, 모두 다녀오면 AI가 여행기로 정리해 드려요. 프리미엄에서 쓸 수 있어요.
+            </p>
+            <Link href="/plan" className={primaryButton}>
+              프리미엄 알아보기
+            </Link>
+          </section>
+          {deleteButton}
         </main>
       </div>
     );
@@ -333,12 +438,38 @@ export default function CourseDetailPage() {
     );
   }
 
+  // ── 코스 ─────────────────────────────────────────────────
+  if (view === "course") {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <SiteHeader />
+        {modals}
+        <main className={`${column} pb-8 lg:pt-8 lg:pb-[72px]`}>
+          {heading}
+          <div className="mt-3">
+            <FilterTabs label="코스 화면" options={TABS} value="course" onChange={setView} />
+          </div>
+          <p className="mt-5 text-body text-text-sub">{route.intro}</p>
+          {actions}
+          <div className="mt-8">
+            <SpotList spots={route.spots} />
+          </div>
+          {deleteButton}
+        </main>
+      </div>
+    );
+  }
+
   // ── 체크인 ────────────────────────────────────────────────
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
+      {modals}
       <main className={`${column} pb-8 lg:pt-8 lg:pb-[72px]`}>
         {heading}
+        <div className="mt-3">
+          <FilterTabs label="코스 화면" options={TABS} value="checkin" onChange={setView} />
+        </div>
         <div
           role="progressbar"
           aria-label="다녀온 스팟"
@@ -377,7 +508,7 @@ export default function CourseDetailPage() {
             const checkin = checkins.find((c) => c.spotId === spot.id);
             return (
               <li key={spot.id} className="border-b border-line py-5">
-                {checkin ? (
+                {checkin && editing !== spot.id ? (
                   <>
                     <SpotHead spot={spot} done date={checkin.at && shortDate(checkin.at)} />
                     {(checkin.photo || checkin.note) && (
@@ -394,10 +525,18 @@ export default function CourseDetailPage() {
                         )}
                       </div>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => openForm(spot.id)}
+                      aria-label={`${spot.name} 기록 고치기`}
+                      className={`${textButton} -mb-3 ml-[38px]`}
+                    >
+                      고치기
+                    </button>
                   </>
                 ) : current === spot.id ? (
                   <>
-                    <SpotHead spot={spot} />
+                    <SpotHead spot={spot} done={editing === spot.id} />
                     <form
                       className="flex flex-col gap-2 pt-3 pl-[38px]"
                       onSubmit={(e) => {
@@ -439,19 +578,32 @@ export default function CourseDetailPage() {
                           </label>
                         )}
                         <button type="submit" className={`${primaryButton} min-h-[46px]! flex-2 px-2! text-[15px]!`}>
-                          다녀왔어요
+                          {editing === spot.id ? "저장" : "다녀왔어요"}
                         </button>
                       </div>
+                      {editing === spot.id && (
+                        <div className="flex justify-between">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              confirmOpenerRef.current = e.currentTarget;
+                              setConfirming("checkin");
+                            }}
+                            className={`${textButton} text-danger!`}
+                          >
+                            기록 지우기
+                          </button>
+                          <button type="button" onClick={() => openForm(null)} className={textButton}>
+                            취소
+                          </button>
+                        </div>
+                      )}
                     </form>
                   </>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelected(spot.id);
-                      setNote("");
-                      setPhoto(null);
-                    }}
+                    onClick={() => openForm(spot.id)}
                     className="-my-2 block w-full py-2 text-left"
                     aria-label={`${spot.name} 기록하기`}
                   >

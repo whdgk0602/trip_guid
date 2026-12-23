@@ -43,6 +43,9 @@ export type Spot = {
   category: string;
   description: string;
   address: string;
+  /** 관광공사가 준 위도·경도. 2026-12-23 이전에 저장한 코스에는 없다 */
+  lat?: number;
+  lng?: number;
   photo?: SpotPhoto;
 };
 

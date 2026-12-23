@@ -62,12 +62,15 @@ function toSpots(value: unknown): Spot[] | null {
     }
     const photo = toPhoto(s.photo);
     if (photo === null) return null;
+    const located = s.lat !== undefined || s.lng !== undefined;
+    if (located && !(Number.isFinite(s.lat) && Number.isFinite(s.lng))) return null;
     spots.push({
       id: s.id,
       name: s.name,
       category: s.category,
       description: s.description,
       address: s.address,
+      ...(located && { lat: s.lat as number, lng: s.lng as number }),
       ...(photo && { photo }),
     });
   }
@@ -181,4 +184,11 @@ export async function listGallery(store: GalleryStore): Promise<PublicCourse[]> 
   const legacy = records.filter((r) => !r.spots.every(isTourSpot));
   await Promise.all(legacy.map((r) => store.remove(r.id)));
   return records.filter((r) => !legacy.includes(r)).map(toPublic);
+}
+
+/** 공유 링크로 여는 공개 코스 하나. 비공개로 바꿨거나 지웠으면 null */
+export async function getPublicCourse(store: GalleryStore, id: string): Promise<PublicCourse | null> {
+  if (!UUID.test(id)) return null;
+  const record = await store.get(id);
+  return record && record.spots.every(isTourSpot) ? toPublic(record) : null;
 }

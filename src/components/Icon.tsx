@@ -7,8 +7,10 @@ const PATHS = {
   check: "<path d=\"M5 12.5l4.5 4.5L19 7.5\"></path>",
   close: "<path d=\"M6 6l12 12M18 6L6 18\"></path>",
   down: "<path d=\"M12 4v11M8 11l4 4 4-4M5 20h14\"></path>",
+  link: "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"></path>",
   lock: "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"></rect><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"></path>",
   next: "<path d=\"M9 5l7 7-7 7\"></path>",
+  pin: "<path d=\"M12 21s6.5-5.7 6.5-11a6.5 6.5 0 0 0-13 0c0 5.3 6.5 11 6.5 11z\"></path><circle cx=\"12\" cy=\"10\" r=\"2.4\"></circle>",
   save: "<path d=\"M6 4h12v16l-6-4-6 4z\"></path>",
   share: "<path d=\"M12 15V4M8 8l4-4 4 4M5 13v6h14v-6\"></path>",
 } as const;

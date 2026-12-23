@@ -36,6 +36,10 @@ export function addCheckin(
   return [...withoutSpot, checkin];
 }
 
+export function removeCheckin(checkins: Checkin[], spotId: string): Checkin[] {
+  return checkins.filter((c) => c.spotId !== spotId);
+}
+
 export function isRouteComplete(spots: Spot[], checkins: Checkin[]): boolean {
   return spots.every((spot) =>
     checkins.some((checkin) => checkin.spotId === spot.id),
@@ -127,4 +131,10 @@ export function persistTravelogue(
   text: string,
 ): void {
   storage.setItem(travelogueKey(anonymousId, routeId), text);
+}
+
+/** 코스를 지울 때 그 코스의 체크인과 여행기도 함께 지운다 */
+export function deleteRouteRecords(storage: Pick<Storage, "removeItem">, anonymousId: string, routeId: string): void {
+  storage.removeItem(checkinsKey(anonymousId, routeId));
+  storage.removeItem(travelogueKey(anonymousId, routeId));
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { signCourse } from "./courseSignature";
-import { hashOwner, listGallery, publishCourse, unpublishCourse } from "./gallery";
+import { getPublicCourse, hashOwner, listGallery, publishCourse, unpublishCourse } from "./gallery";
 import { createMemoryStore } from "./galleryStore";
 
 const SECRET = "secret";
@@ -180,5 +180,29 @@ describe("place data source", () => {
     await store.put({ ...kakaoCourse, id: ID, ownerHash: "x", createdAt: NOW.toISOString() });
     expect(await listGallery(store)).toEqual([]);
     expect(await store.get(ID)).toBeNull();
+  });
+});
+
+describe("getPublicCourse", () => {
+  test("returns the course without its owner, and null once it is unpublished", async () => {
+    const store = createMemoryStore();
+    await publishCourse(store, input(), SECRET, NOW);
+    expect(await getPublicCourse(store, ID)).toMatchObject({ id: ID, title: course.title });
+    expect(await getPublicCourse(store, ID)).not.toHaveProperty("ownerHash");
+
+    await unpublishCourse(store, ID, OWNER);
+    expect(await getPublicCourse(store, ID)).toBeNull();
+    expect(await getPublicCourse(store, "../x")).toBeNull();
+  });
+
+  test("keeps signed coordinates and rejects changed or malformed ones", async () => {
+    const at = (lat: unknown) => ({ ...course, spots: [{ ...course.spots[0], lat, lng: 127.05 }] });
+    const signature = signCourse(at(37.54) as Parameters<typeof signCourse>[0], SECRET);
+    const publish = (lat: unknown) =>
+      publishCourse(createMemoryStore(), input({ course: at(lat), signature }), SECRET, NOW);
+
+    expect((await publish(37.54)).spots[0]).toMatchObject({ lat: 37.54, lng: 127.05 });
+    await expect(publish(35.1)).rejects.toMatchObject({ code: "BAD_SIGNATURE" });
+    await expect(publish("37.54")).rejects.toMatchObject({ code: "INVALID" });
   });
 });

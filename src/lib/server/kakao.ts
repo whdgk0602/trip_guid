@@ -1,3 +1,4 @@
+import { distanceKm } from "@/lib/distance";
 import { UpstreamError, type FetchFn } from "./llm";
 
 const KAKAO_LOCAL_BASE = "https://dapi.kakao.com/v2/local/search";
@@ -29,14 +30,6 @@ type KakaoDocument = {
   x: string;
   y: string;
 };
-
-/** 두 좌표 사이 대략적 거리(km) — 후보 비교용이라 equirectangular 근사로 충분 */
-export function distanceKm(a: { x: number; y: number }, b: { x: number; y: number }): number {
-  const toRad = Math.PI / 180;
-  const dx = (a.x - b.x) * Math.cos(((a.y + b.y) / 2) * toRad);
-  const dy = a.y - b.y;
-  return Math.sqrt(dx * dx + dy * dy) * toRad * 6371;
-}
 
 const GEOCODE_CANDIDATES = "5";
 /** 이름이 똑같아도 이보다 멀면 다른 지역의 같은 이름일 수 있어 우선하지 않는다 */

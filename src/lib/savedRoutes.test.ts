@@ -5,6 +5,7 @@ import {
   loadSavedRoutes,
   persistSavedRoutes,
   removeKakaoPlaces,
+  removeSavedRoute,
   type SavedRoute,
   setSavedRouteVisibility,
   sortRoutesByNewest,
@@ -197,4 +198,9 @@ describe("removeKakaoPlaces", () => {
     loadSavedRoutes(storage, "me");
     expect(data.get("routes:me")).not.toContain("피피커피");
   });
+});
+
+test("removeSavedRoute removes only the given course", () => {
+  const routes = addSavedRoute(addSavedRoute([], course, "private"), course, "public");
+  expect(removeSavedRoute(routes, routes[0].id)).toEqual([routes[1]]);
 });

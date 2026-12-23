@@ -1,6 +1,8 @@
 import { toCategory, type LockedSpot, type Spot } from "@/lib/course";
 import { Icon } from "./Icon";
 import { SpotPhoto } from "./SpotPhoto";
+import { distanceToNext, mapUrl } from "@/lib/spotMap";
+import { textButton } from "./ui";
 
 /** 코스의 스팟을 번호 순서대로. 잠긴 칸은 카테고리만 보여준다 */
 export function SpotList({ spots, locked = [] }: { spots: Spot[]; locked?: LockedSpot[] }) {
@@ -8,6 +10,8 @@ export function SpotList({ spots, locked = [] }: { spots: Spot[]; locked?: Locke
     <ol>
       {spots.map((s, i) => {
         const last = i === spots.length - 1 && locked.length === 0;
+        const map = mapUrl(s);
+        const distance = distanceToNext(s, spots[i + 1]);
         return (
           <li key={s.id} className={`relative flex gap-3.5 ${last ? "" : "pb-9"}`}>
             {!last && <span aria-hidden className="absolute top-[26px] -bottom-0.5 left-[11px] w-px bg-route" />}
@@ -23,6 +27,23 @@ export function SpotList({ spots, locked = [] }: { spots: Spot[]; locked?: Locke
               </div>
               {s.description && <p className="mt-1.5 text-body">{s.description}</p>}
               {s.address && <p className="mt-0.5 text-meta text-text-mute">{s.address}</p>}
+              {(map || distance) && (
+                <div className="flex min-h-11 flex-wrap items-center gap-x-4">
+                  {map && (
+                    <a
+                      href={map}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${s.name} 지도에서 보기 (새 창)`}
+                      className={textButton}
+                    >
+                      <Icon name="pin" size={16} />
+                      지도에서 보기
+                    </a>
+                  )}
+                  {distance && <span className="text-meta text-text-mute">다음 장소까지 직선 {distance}</span>}
+                </div>
+              )}
             </div>
           </li>
         );

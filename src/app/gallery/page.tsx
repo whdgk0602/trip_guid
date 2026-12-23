@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { CourseCard } from "@/components/CourseCard";
 import { focusAfterClose, Modal, ModalHeader } from "@/components/Modal";
 import { EmptyState } from "@/components/SceneStrip";
+import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SpotList } from "@/components/SpotList";
 import { container, pageTitle, primaryButton } from "@/components/ui";
@@ -125,6 +126,7 @@ export default function GalleryPage() {
           <ModalHeader title={opened.title} onClose={close} />
           <p className="mt-1 mb-6 text-[15px] leading-[1.65] text-text-sub">{opened.intro}</p>
           <SpotList spots={opened.spots} />
+          <ShareLinkButton id={opened.id} title={opened.title} className="mt-6 w-full" />
         </Modal>
       )}
     </div>

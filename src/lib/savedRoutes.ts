@@ -46,6 +46,10 @@ export function setSavedRouteVisibility(
   );
 }
 
+export function removeSavedRoute(routes: SavedRoute[], id: string): SavedRoute[] {
+  return routes.filter((route) => route.id !== id);
+}
+
 export type VisibilityFilter = "all" | Visibility;
 
 export function filterRoutesByVisibility(
