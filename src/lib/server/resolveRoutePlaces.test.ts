@@ -106,4 +106,36 @@ describe("resolveRoutePlaces", () => {
     await expect(promise).rejects.toBeInstanceOf(RouteResolveError);
     await expect(promise).rejects.toMatchObject({ code: "GEOCODE_FAILED" });
   });
+
+  describe("city and province names", () => {
+    const at = (query: string, address: string, x: number, y: number) => ({ query, name: query, address, x, y });
+    const known: Record<string, ReturnType<typeof at>> = {
+      부산: at("부산", "부산 연제구 연산동", 129.075, 35.18),
+      "부산 서면역": at("부산 서면역", "부산 부산진구 부전동", 129.059, 35.158),
+      서면역: at("서면역", "부산 부산진구 부전동", 129.059, 35.158),
+      전포동: at("전포동", "부산 부산진구 전포동", 129.066, 35.155),
+      수원: at("수원", "경기 수원시 팔달구", 127.0, 37.266),
+      판교역: at("판교역", "경기 성남시 분당구 백현동", 127.111, 37.395),
+    };
+    const run = (names: string[]) => {
+      const geocode = vi.fn(async (name: string) => known[name] ?? null);
+      return resolveRoutePlaces("", { extractPlaceNames: async () => names, geocode });
+    };
+
+    test("a city that contains the next place is only a hint, and the user's own wording is kept", async () => {
+      expect((await run(["부산", "서면역", "전포동"])).map((p) => p.query)).toEqual(["서면역", "전포동"]);
+    });
+
+    test("a city after a place inside it is dropped too", async () => {
+      expect((await run(["서면역", "부산"])).map((p) => p.query)).toEqual(["서면역"]);
+    });
+
+    test("a city that does not contain the next place stays a route point", async () => {
+      expect((await run(["수원", "판교역"])).map((p) => p.query)).toEqual(["수원", "판교역"]);
+    });
+
+    test("a city on its own is still a place", async () => {
+      expect((await run(["부산"])).map((p) => p.query)).toEqual(["부산"]);
+    });
+  });
 });

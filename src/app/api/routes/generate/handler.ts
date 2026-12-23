@@ -1,5 +1,5 @@
 import { isValidRouteInput } from "@/app/validateRouteInput";
-import type { CourseMeta, LockedSpot } from "@/lib/course";
+import { TOUR_ID_PREFIX, type CourseMeta, type LockedSpot } from "@/lib/course";
 import { pickScene } from "@/lib/scenes";
 import type { RoutePoint, Spot } from "@/lib/server/buildCourse";
 import type { Course } from "@/lib/server/courseText";
@@ -12,7 +12,8 @@ export const PREMIUM_SPOT_COUNT = 5;
 
 export type GenerateDeps = {
   resolvePlaces: (text: string) => Promise<GeoPlace[]>;
-  buildSpots: (places: GeoPlace[], count: number) => Promise<Spot[]>;
+  /** `seen`: 이미 보여준 스팟 id — 되도록 다른 곳을 고른다 */
+  buildSpots: (places: GeoPlace[], count: number, seen: string[]) => Promise<Spot[]>;
   /** 제목·소개·스팟 설명 작성 (FR-4). LLM 실패 시 템플릿으로 채우므로 보통 throw하지 않음 */
   writeCourse: (places: RoutePoint[], spots: Spot[]) => Promise<Course>;
   /** 갤러리 게시용 서버 서명 (FR-8). 서명 키가 없으면 undefined — 생성은 계속 동작 */
@@ -32,6 +33,15 @@ export type GenerateErrorCode =
   | "GEOCODE_FAILED"
   | "NO_NEARBY_SPOTS"
   | "UPSTREAM_ERROR";
+
+const MAX_SEEN = 100;
+
+function toSeenIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((id): id is string => typeof id === "string" && id.startsWith(TOUR_ID_PREFIX) && id.length <= 64)
+    .slice(-MAX_SEEN);
+}
 
 function errorResponse(code: GenerateErrorCode, status: number) {
   return Response.json({ error: code }, { status });
@@ -60,7 +70,7 @@ export function createGenerateHandler({
       const places = await resolvePlaces(text);
       // 무료도 프리미엄 개수만큼 찾아서, 넘치는 칸은 카테고리만 "잠긴 스팟"으로 보낸다.
       // 이름·주소는 응답에 넣지 않는다 (개발자 도구로 보이지 않게).
-      const found = await buildSpots(places, PREMIUM_SPOT_COUNT);
+      const found = await buildSpots(places, PREMIUM_SPOT_COUNT, toSeenIds(body?.seen));
       if (found.length === 0) {
         return errorResponse("NO_NEARBY_SPOTS", 422);
       }

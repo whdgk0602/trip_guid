@@ -1,7 +1,9 @@
+import { toRegion } from "./regions";
+
 /**
  * LLM 없이 쓰는 비상용 지명 추출기.
  * OpenRouter 무료 한도가 다 찼거나 키가 없을 때 쓴다 — 정확도는 LLM보다 낮지만
- * "OO역/OO동/OO공원" 형태의 흔한 경로 서술은 대부분 잡는다.
+ * "OO역/OO동/OO공원" 형태와 "애월에서 협재까지"처럼 출발·도착이 드러나는 서술은 대부분 잡는다.
  * 모호한 이름("한강공원")은 지오코딩 단계의 근접 보정이 일부 보완한다.
  */
 
@@ -25,27 +27,42 @@ const PARTICLES = [
   "로", "을", "를", "이", "가", "은", "는", "에", "의", "와", "과", "도", "만", "랑",
 ];
 
+/** 이 조사가 붙으면 "두물머리", "애월"처럼 접미사가 없는 이름도 장소로 본다 */
+const ROUTE_PARTICLE = /(에서부터|으로부터|에서|까지|부터)$/;
+
+/** 출발·도착 조사가 붙어도 지도에서 한 곳으로 정할 수 없는 말 */
+const NOT_A_SPOT =
+  /^(처음|끝|여기|거기|저기|어디|근처|주변|동네|시내|도심|아침|점심|저녁|새벽|오전|오후|오늘|내일|어제|지금|이제|평일|주말|출근|퇴근|출발|도착|입구|출구|정류장|버스|지하철|전철|택시|자전거|자동차|친구|가족|혼자)$|(집|댁|회사|직장|사무실|학교|학원|유치원|어린이집|기숙사|숙소|병원|마트|편의점|카페|식당|헬스장|독서실|아파트|주차장|요일|시간|무렵|녘)$/;
+
+/** 혼자서는 어디인지 모르는 이름 — 바로 앞 지명을 붙인다 ("전포동 카페거리") */
+const NEEDS_AREA = new Set(["카페거리", "먹자골목", "벚꽃길", "산책로", "둘레길", "근린공원", "전통시장", "중앙시장"]);
+
 function isPlace(token: string): boolean {
   return PLACE_PATTERN.test(token) && !STOP_WORDS.has(token) && !/^\d/.test(token);
 }
 
 function toPlaceName(token: string): string | null {
-  if (isPlace(token)) return token;
+  if (isPlace(token) || NEEDS_AREA.has(token) || toRegion(token)) return token;
   for (const particle of PARTICLES) {
     if (token.length > particle.length && token.endsWith(particle)) {
       const stem = token.slice(0, -particle.length);
-      if (isPlace(stem)) return stem;
+      if (isPlace(stem) || NEEDS_AREA.has(stem)) return stem;
     }
   }
-  return null;
+  const stem = token.replace(ROUTE_PARTICLE, "");
+  const named = stem !== token && stem.length >= 2 && !/^\d/.test(stem);
+  return named && !STOP_WORDS.has(stem) && !NOT_A_SPOT.test(stem) ? stem : null;
 }
 
 export function ruleBasedPlaceNames(text: string): string[] {
-  const names = text
-    .split(/[\s,.!?~·→()[\]"'“”‘’-]+/)
-    .filter(Boolean)
-    .map(toPlaceName)
-    .filter((name): name is string => name !== null);
-
+  const names: string[] = [];
+  let before: string | null = null;
+  for (const token of text.split(/[\s,.!?~·→()[\]"'“”‘’-]+/).filter(Boolean)) {
+    const name = toPlaceName(token);
+    // 앞 낱말이 조사 없는 지명일 때만 붙인다. 앞 지명은 붙인 이름이 대신한다
+    if (name && NEEDS_AREA.has(name) && before && names.at(-1) === before) names[names.length - 1] = `${before} ${name}`;
+    else if (name) names.push(name);
+    before = name === token ? name : null;
+  }
   return [...new Set(names)].slice(0, MAX_PLACES);
 }

@@ -39,11 +39,14 @@ export function distanceKm(a: { x: number; y: number }, b: { x: number; y: numbe
 }
 
 const GEOCODE_CANDIDATES = "5";
+/** 이름이 똑같아도 이보다 멀면 다른 지역의 같은 이름일 수 있어 우선하지 않는다 */
+const SAME_NAME_KM = 10;
 
 /**
  * 상위 후보 중 하나를 고른다. `near`(앞서 찾은 경로 지점)가 있으면 그와 가장 가까운 후보 —
  * "원대리"(인제/제천), "한강공원"(망원/여의도/뚝섬…)처럼 같은 이름이 여러 곳일 때
- * 경로에서 동떨어진 곳이 잡히지 않게. 없으면 카카오 정확도 1순위.
+ * 경로에서 동떨어진 곳이 잡히지 않게. 단, 이름이 똑같은 곳이 근처에 있으면 그중에서 고른다
+ * ("세미원"이 더 가까운 "두물머리 세미원 무료주차장"으로 잡히지 않게). `near`가 없으면 카카오 정확도 1순위.
  */
 async function searchKakao(
   kind: "keyword" | "address",
@@ -57,12 +60,9 @@ async function searchKakao(
   if (docs.length === 0) return null;
   if (!near) return docs[0];
 
-  return docs.reduce((best, doc) =>
-    distanceKm(near, { x: Number(doc.x), y: Number(doc.y) }) <
-    distanceKm(near, { x: Number(best.x), y: Number(best.y) })
-      ? doc
-      : best,
-  );
+  const distance = (doc: KakaoDocument) => distanceKm(near, { x: Number(doc.x), y: Number(doc.y) });
+  const sameName = docs.filter((doc) => doc.place_name === query && distance(doc) <= SAME_NAME_KM);
+  return (sameName.length > 0 ? sameName : docs).reduce((best, doc) => (distance(doc) < distance(best) ? doc : best));
 }
 
 async function kakaoGet(
@@ -111,9 +111,11 @@ export async function geocodePlace(
   const order: Array<"keyword" | "address"> = isAdministrativeArea(query)
     ? ["address", "keyword"]
     : ["keyword", "address"];
-  const doc =
-    (await searchKakao(order[0], query, options, near)) ??
-    (await searchKakao(order[1], query, options, near));
+  const first = await searchKakao(order[0], query, options, near);
+  // "애월"처럼 동네 이름만 적으면 키워드 검색은 이름이 전혀 다른 관광지(새별오름)를 준다 → 주소를 믿는다
+  const word = query.trim().split(/\s+/).at(-1) ?? query;
+  const unrelated = order[0] === "keyword" && first && !first.place_name?.replace(/\s/g, "").includes(word);
+  const doc = first && !unrelated ? first : ((await searchKakao(order[1], query, options, near)) ?? first);
   if (!doc) return null;
 
   const x = Number(doc.x);

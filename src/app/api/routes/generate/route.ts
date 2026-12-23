@@ -90,8 +90,8 @@ export const POST = createGenerateHandler({
       geocode: (name, near) => geocodePlace(name, kakao, near),
     });
   },
-  buildSpots: (places, count) => {
-    return buildSpots(places, count, { search: createTourSearch({ apiKey: requireEnv("TOURAPI_KEY") }) });
+  buildSpots: (places, count, seen) => {
+    return buildSpots(places, count, { search: createTourSearch({ apiKey: requireEnv("TOURAPI_KEY") }), seen });
   },
   writeCourse,
   sign: (course) => {

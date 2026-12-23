@@ -39,6 +39,8 @@ export default function GenerateClient({ text }: { text: string }) {
   const [tier, setTier] = useState<Tier>("free");
   const [errorCode, setErrorCode] = useState<GenerateErrorCode | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** 이미 보여준 스팟 — "다시 만들기"에서 다른 곳을 고르게 서버에 알린다 */
+  const seenRef = useRef<string[]>([]);
   /** 모달을 연 버튼 — 닫으면 여기로 초점을 돌려준다 */
   const openerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -54,7 +56,7 @@ export default function GenerateClient({ text }: { text: string }) {
     let cancelled = false;
     fetch("/api/routes/generate", {
       method: "POST",
-      body: JSON.stringify({ text, tier: currentTier }),
+      body: JSON.stringify({ text, tier: currentTier, seen: seenRef.current }),
     })
       .then(async (response) => {
         const data = await response.json().catch(() => null);
@@ -76,6 +78,7 @@ export default function GenerateClient({ text }: { text: string }) {
   }, [text, attempt]);
 
   function handleRetry() {
+    if (course) seenRef.current = [...new Set([...seenRef.current, ...course.spots.map((s) => s.id)])];
     setErrorCode(null);
     setCourse(null);
     setSaved(false);

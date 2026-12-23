@@ -1,4 +1,5 @@
 import { distanceKm, type GeoPlace } from "./kakao";
+import { isInRegion, toRegion } from "./regions";
 
 const MAX_PLACES = 5;
 /**
@@ -39,9 +40,15 @@ export function normalizePlaceNames(raw: unknown): string[] {
   return [...new Set(names)].slice(0, MAX_PLACES);
 }
 
+function samePoint(a: GeoPlace, b: GeoPlace): boolean {
+  return a.x.toFixed(4) === b.x.toFixed(4) && a.y.toFixed(4) === b.y.toFixed(4);
+}
+
 /**
  * 경로 텍스트 → 좌표가 확보된 장소 목록 (FR-2).
  * 일부 지명만 실패하면 건너뛰고, 하나도 못 찾을 때만 에러.
+ * 도시 이름은 바로 앞뒤 장소가 그 도시 안이면 경유지에서 뺀다 — "부산 서면역에서 전포동까지"에
+ * 부산 한가운데가 끼어들어 엉뚱한 동네를 추천하지 않게.
  */
 export async function resolveRoutePlaces(
   text: string,
@@ -53,16 +60,27 @@ export async function resolveRoutePlaces(
   }
 
   // 순차 지오코딩: 각 지명을 직전에 찾은 지점 기준으로 해석 (경로는 이어져 있으므로)
-  const seen = new Set<string>();
   const places: GeoPlace[] = [];
   for (const name of names) {
-    const previous = places[places.length - 1];
+    const previous = places.at(-1);
+    const region = toRegion(name);
+    if (region && previous && isInRegion(previous.address, region)) continue;
+
+    // 바로 앞이 도시 이름이면 "부산 서면역"으로 먼저 찾아 보고, 그 도시 안이면 도시를 대신한다
+    const city = !region && previous ? toRegion(previous.query) : null;
+    if (previous && city) {
+      const inside = await geocode(`${previous.query} ${name}`);
+      if (inside && isInRegion(inside.address, city)) {
+        // 밖으로 나가는 query는 사용자가 적은 그대로 둔다
+        places[places.length - 1] = { ...inside, query: name };
+        continue;
+      }
+    }
+
     const place = await geocode(name, previous);
     if (!place) continue;
     if (previous && distanceKm(previous, place) > MAX_HOP_KM) continue;
-    const key = `${place.x.toFixed(4)},${place.y.toFixed(4)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    if (places.some((p) => samePoint(p, place))) continue;
     places.push(place);
   }
 

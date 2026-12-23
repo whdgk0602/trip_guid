@@ -9,6 +9,9 @@ describe("ruleBasedPlaceNames", () => {
     ["주말에 연남동 경의선숲길 따라 홍대입구역까지 걸어요", ["연남동", "경의선숲길", "홍대입구역"]],
     ["성수동1가에서 서울숲으로 걸어가요", ["성수동1가", "서울숲"]],
     ["청계천 따라 광장시장까지, 그리고 남산타워!", ["청계천", "광장시장", "남산타워"]],
+    ["양평 두물머리에서 세미원까지 걸어요", ["양평", "두물머리", "세미원"]],
+    ["제주 애월에서 협재까지 드라이브해요", ["제주", "애월", "협재"]],
+    ["부산 서면역에서 전포동 카페거리까지 걸어가요", ["부산", "서면역", "전포동 카페거리"]],
   ])("%s", (text, expected) => {
     expect(ruleBasedPlaceNames(text)).toEqual(expected);
   });
@@ -16,6 +19,15 @@ describe("ruleBasedPlaceNames", () => {
   test("ignores generic words like home, office, commute", () => {
     expect(ruleBasedPlaceNames("그냥 집에서 회사까지 걸어가는 길이에요")).toEqual([]);
     expect(ruleBasedPlaceNames("퇴근길에 운동하고 등산 가는 길")).toEqual([]);
+  });
+
+  test.each([
+    "매일 아침 우리집에서 회사까지 버스 타고 가요",
+    "아침부터 저녁까지 동네에서 놀아요",
+    "학교에서 학원까지 걸어서 10분에서 15분",
+    "해질 때까지 집 근처에서 걸어요",
+  ])("finds no place in: %s", (text) => {
+    expect(ruleBasedPlaceNames(text)).toEqual([]);
   });
 
   test("dedupes and caps at 5", () => {

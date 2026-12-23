@@ -53,24 +53,35 @@ function toSpot(candidate: Candidate, anchors: GeoPlace[]): Spot {
 /**
  * 경로 지점 주변 실제 장소로 스팟 `count`개 구성 (FR-3).
  * 개수나 종류가 부족하면 반경을 넓히고, 최대 반경에서도 부족하면 찾은 만큼만 반환한다.
+ * `seen`("다시 만들기" 전에 보여준 곳)은 새로운 곳만으로 채울 수 없을 때만 다시 쓴다.
  */
 export async function buildSpots(
   places: GeoPlace[],
   count: number,
-  { search }: { search: SearchNearby },
+  { search, seen = [] }: { search: SearchNearby; seen?: string[] },
 ): Promise<Spot[]> {
   const anchors = pickAnchors(places);
   // 경로 지명 자체(예: "망리단길")가 스팟으로 다시 나오지 않게
   const anchorNames = new Set(places.flatMap((p) => [p.name, p.query]));
+
+  const shown = new Set(seen);
+  const isVaried = (spots: Candidate[]) =>
+    spots.length >= count && new Set(spots.map((c) => c.sourceKey)).size >= Math.min(count, MIN_KINDS);
 
   let best: Candidate[] = [];
   const candidates: Candidate[] = [];
   for (const radius of SEARCH_RADII_M) {
     // 넓힌 반경에서 새로 나온 곳은 뒤에 붙인다 — 가까운 곳이 먼저 뽑히게 (중복은 selectSpots가 거른다)
     candidates.push(...(await search(anchors, radius)).filter((c) => !anchorNames.has(c.name)));
-    best = selectSpots(candidates, count);
-    const kinds = new Set(best.map((c) => c.sourceKey)).size;
-    if (best.length >= count && kinds >= Math.min(count, MIN_KINDS)) break;
+    const fresh = candidates.filter((c) => !shown.has(c.id));
+    best = selectSpots(fresh, count);
+    // 한 지점에서만 다 채워지면 코스가 그쪽에 몰리므로, 모든 지점에서 후보가 나올 때까지 넓힌다
+    const everyAnchor = new Set(fresh.map((c) => c.anchorIndex)).size === anchors.length;
+    if (everyAnchor && isVaried(best)) break;
+  }
+  if (shown.size > 0 && !isVaried(best)) {
+    const fresh = candidates.filter((c) => !shown.has(c.id));
+    best = selectSpots([...fresh, ...candidates.filter((c) => shown.has(c.id))], count);
   }
   return best.map((c) => toSpot(c, anchors));
 }

@@ -62,7 +62,7 @@ describe("POST /api/routes/generate", () => {
       await handlerWith({ buildSpots })(post({ text: TEXT, tier: "premium" }))
     ).json();
 
-    expect(buildSpots).toHaveBeenCalledWith(places, 5);
+    expect(buildSpots).toHaveBeenCalledWith(places, 5, []);
     expect(body.spots).toHaveLength(5);
     expect(body.requestedSpotCount).toBe(5);
   });
@@ -73,11 +73,20 @@ describe("POST /api/routes/generate", () => {
     );
     const body = await (await handlerWith({ buildSpots })(post({ text: TEXT }))).json();
 
-    expect(buildSpots).toHaveBeenCalledWith(places, 5);
+    expect(buildSpots).toHaveBeenCalledWith(places, 5, []);
     expect(body.spots).toHaveLength(3);
     expect(body.locked).toEqual([{ category: "공원" }, { category: "문화" }]);
     expect(JSON.stringify(body)).not.toContain("장소3");
     expect(JSON.stringify(body)).not.toContain("장소4");
+  });
+
+  test("passes on already shown spot ids, ignoring malformed ones", async () => {
+    const buildSpots = vi.fn(async (_p: unknown, count: number) => spots(count));
+    const handler = handlerWith({ buildSpots });
+    await handler(post({ text: TEXT, seen: ["tour-1", 3, "kakao-2", "tour-" + "9".repeat(99)] }));
+    await handler(post({ text: TEXT, seen: "tour-1" }));
+
+    expect(buildSpots.mock.calls.map((c) => (c as unknown[])[2])).toEqual([["tour-1"], []]);
   });
 
   test("free tier: only the spots that actually exist are locked", async () => {

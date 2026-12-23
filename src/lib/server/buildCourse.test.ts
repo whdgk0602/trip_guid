@@ -91,6 +91,36 @@ describe("buildSpots", () => {
     expect(search).toHaveBeenCalledTimes(3);
   });
 
+  test("widens the search until every route point has a candidate", async () => {
+    const search = vi
+      .fn()
+      .mockResolvedValueOnce(candidates(5, 1))
+      .mockResolvedValueOnce([...candidates(2, 0), ...candidates(5, 1)]);
+
+    const spots = await buildSpots([place("애월"), place("협재")], 5, { search });
+
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(spots.some((s) => s.id.startsWith("0-"))).toBe(true);
+  });
+
+  test("offers different places when some were already shown", async () => {
+    const search = vi.fn(async () => [...candidates(5), ...candidates(5).map((c) => ({ ...c, id: `new-${c.id}` }))]);
+
+    const spots = await buildSpots([place("강남역")], 5, { search, seen: candidates(5).map((c) => c.id) });
+
+    expect(spots.every((s) => s.id.startsWith("new-"))).toBe(true);
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  test("widens the radius for unseen places, then falls back to seen ones", async () => {
+    const search = vi.fn(async () => candidates(5));
+
+    const spots = await buildSpots([place("시골역")], 5, { search, seen: ["0-0", "0-1"] });
+
+    expect(search).toHaveBeenCalledTimes(3);
+    expect(spots).toHaveLength(5);
+  });
+
   test("keeps the photo when the place has one", async () => {
     const photo = { url: "https://a/b.jpg", source: "tourapi" as const, credit: "한국관광공사", canExport: true };
     const search = vi.fn(async () => candidates(1).map((c) => ({ ...c, photo })));
