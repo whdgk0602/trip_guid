@@ -41,7 +41,7 @@ function initialWhen(trip: Trip): When {
   return trip.start === weekend.start && trip.end === weekend.end ? "weekend" : "date";
 }
 
-/** 언제·누구와·취향. 하나도 고르지 않아도 된다 */
+/** 며칠·언제·누구와·취향. 하나도 고르지 않아도 된다 */
 export function TripOptions({ value, onChange }: { value: Trip; onChange: (trip: Trip) => void }) {
   const [when, setWhen] = useState<When>(() => initialWhen(value));
   const today = koreanDate();
@@ -55,6 +55,14 @@ export function TripOptions({ value, onChange }: { value: Trip; onChange: (trip:
 
   return (
     <>
+      <Group label="얼마나 머무나요?">
+        <Chip on={!value.nights} onClick={() => onChange({ ...value, nights: undefined })}>
+          당일치기
+        </Chip>
+        <Chip on={value.nights === 1} onClick={() => onChange({ ...value, nights: 1 })}>
+          1박 2일
+        </Chip>
+      </Group>
       <Group label="언제 가나요?">
         {WHENS.map(([key, label]) => (
           <Chip key={key} on={when === key} onClick={() => choose(key)}>

@@ -2,9 +2,12 @@
 
 import type { Trip } from "./trip";
 
-export type Category = "카페" | "식당" | "공원" | "명소" | "문화";
+export type Category = "카페" | "식당" | "공원" | "명소" | "문화" | "숙소";
 
-const CATEGORIES: readonly string[] = ["카페", "식당", "공원", "명소", "문화"];
+const CATEGORIES: readonly string[] = ["카페", "식당", "공원", "명소", "문화", "숙소"];
+
+/** 1박 2일의 첫째 날과 둘째 날 사이에 들어가는 스팟의 카테고리 */
+export const LODGING = "숙소";
 
 /** 저장된 문자열 → 표시용 카테고리. 예전 저장분의 "볼거리"는 "명소"로 본다 */
 export function toCategory(value: string): Category {

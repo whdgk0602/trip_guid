@@ -13,7 +13,7 @@ function apiKey(): string {
 }
 
 /** 장소 상세는 장소마다 3번 불러야 해서 일주일 보관한다 (기능별 하루 1,000건 한도) */
-const cachedDetail = unstable_cache((contentId: string) => fetchSpotDetail(contentId, { apiKey: apiKey() }), ["spot-detail-v2"], {
+const cachedDetail = unstable_cache((contentId: string) => fetchSpotDetail(contentId, { apiKey: apiKey() }), ["spot-detail-v3"], {
   revalidate: 7 * DAY,
 });
 

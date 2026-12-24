@@ -25,7 +25,7 @@ export type Course = { title: string; intro: string; spots: Spot[] };
  * 짧게 유지할 것: ernie(1순위, 추론 필수)는 규칙이 많을수록 추론이 길어진다.
  * 2026-11-13 측정 — 규칙·예시가 많은 버전: 추론 ~2,000토큰·9.6초 / 이 버전: 430~715토큰·4~4.6초 (품질 동등).
  */
-const SYSTEM_PROMPT = `하루 여행 패키지의 상품 이름, 소개, 장소 설명을 쓴다.
+const SYSTEM_PROMPT = `국내 여행 패키지의 상품 이름, 소개, 장소 설명을 쓴다.
 
 - 따뜻하고 담백한 "~해요"체. 장소가 하는 일을 설명하지 말고 들르는 순간의 느낌을 그린다.
 - 제목 20자 이내(경로 나열 금지), 소개 1~2문장, 장소 설명 1문장(40자 이내). 설명마다 표현을 다르게.
@@ -44,7 +44,7 @@ export function buildCourseTextMessages(places: RoutePoint[], spots: Spot[], tri
     )
     .join("\n");
 
-  const wishes = [companionLabel(trip?.companion), ...tasteLabels(trip?.tastes)].filter(Boolean).join(", ");
+  const wishes = [trip?.nights ? "1박 2일" : "당일", companionLabel(trip?.companion), ...tasteLabels(trip?.tastes)].filter(Boolean).join(", ");
 
   return [
     { role: "system", content: SYSTEM_PROMPT },

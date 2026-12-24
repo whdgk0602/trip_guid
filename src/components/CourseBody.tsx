@@ -20,7 +20,8 @@ function totalDistance(spots: Spot[]): string | null {
 /** 여행 상품 한 장의 본문: 요약, 장소 소개, 근처 축제. 결과·공유·내 코스·갤러리가 함께 쓴다 */
 export function CourseBody({ spots, trip, swap }: { spots: Spot[]; swap?: SpotSwap } & CourseMeta) {
   const rows: [string, string | null | undefined][] = [
-    ["장소", `${spots.length}곳`],
+    ["일정", trip?.nights && "1박 2일"],
+    ["장소", trip?.nights ? `${spots.length - 1}곳과 숙소` : `${spots.length}곳`],
     ["장소 사이", totalDistance(spots) && `직선 ${totalDistance(spots)}`],
     ["언제", trip?.start && trip.end && dateRangeLabel(trip.start, trip.end)],
     ["누구와", companionLabel(trip?.companion)],

@@ -26,3 +26,11 @@ test("dates follow Korean time and the coming weekend", () => {
   expect(thisWeekend("2026-12-27")).toEqual({ start: "2026-12-27", end: "2026-12-27" });
   expect(dateRangeLabel("2026-12-26", "2026-12-27")).toBe("12월 26일~12월 27일");
 });
+
+test("an overnight trip runs to the next day and keeps its shape", () => {
+  const trip = parseTrip({ start: "2026-12-31", nights: 1 });
+  expect(trip).toEqual({ start: "2026-12-31", end: "2027-01-01", nights: 1 });
+  expect(parseTrip(trip)).toEqual(trip);
+  expect(tripFromQuery(Object.fromEntries(new URLSearchParams(tripQuery("전주", trip))))).toEqual(trip);
+  expect(parseTrip({ nights: 3 })).toBeUndefined();
+});

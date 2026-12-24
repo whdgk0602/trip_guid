@@ -7,7 +7,7 @@ import type { GalleryRecord, GalleryStore } from "./galleryStore";
 
 export const GALLERY_PAGE_SIZE = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_SPOTS = 5;
+const MAX_SPOTS = 9;
 const MAX_FIELD = 300;
 
 export type GalleryErrorCode = "INVALID" | "BAD_SIGNATURE" | "FORBIDDEN";

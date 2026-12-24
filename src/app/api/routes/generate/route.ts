@@ -14,7 +14,8 @@ import { resolveRoutePlaces } from "@/lib/server/resolveRoutePlaces";
 import { joinSplitNames, plainPlaceNames, ruleBasedPlaceNames } from "@/lib/server/ruleBasedPlaceNames";
 import { describeSpot } from "@/lib/server/tourCache";
 import type { Trip } from "@/lib/trip";
-import { createTourSearch } from "@/lib/server/tourapi";
+import { buildOvernight } from "@/lib/server/overnight";
+import { createTourSearch, searchLodging } from "@/lib/server/tourapi";
 import { createGenerateHandler } from "./handler";
 
 const EXTRACT_CACHE_SECONDS = 60 * 60 * 24 * 30;
@@ -24,6 +25,8 @@ const EXTRACT_CACHE_SECONDS = 60 * 60 * 24 * 30;
  */
 const EXTRACT_BUDGET_MS = 8_000;
 const COURSE_TEXT_BUDGET_MS = 10_000;
+/** 1박 2일은 쓸 장소가 9곳이라 더 기다린다 */
+const OVERNIGHT_TEXT_BUDGET_MS = 16_000;
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -52,19 +55,19 @@ const cachedLlmExtract = unstable_cache(
  * 같은 경로·같은 스팟 조합의 코스 텍스트 재사용 (NFR-5). 인자(places, spots)가 캐시 키에 포함되고,
  * 형식이 안 맞는 응답은 generateCourseText가 throw하므로 캐시되지 않는다.
  * 인자에 카카오 응답이 섞이면 캐시에 저장되므로 지명(query)만 받는다.
- * 프롬프트를 바꾸면 키 버전을 올릴 것 (v8: 장소를 정의하는 문장 대신 하는 일로, 2026-12-24).
+ * 프롬프트를 바꾸면 키 버전을 올릴 것 (v9: 1박 2일, 2026-12-24).
  */
 const cachedCourseText = unstable_cache(
   async (places: RoutePoint[], spots: Spot[], trip?: Trip) =>
     generateCourseText(places, spots, {
       apiKey: requireEnv("OPENROUTER_API_KEY"),
       models: parseModelList(requireEnv("OPENROUTER_MODEL")),
-      maxTokens: 800,
+      maxTokens: trip?.nights ? 1400 : 800,
       // ernie(1순위) 정상 응답이 ~6초 — 모델당 10초, 단계 전체도 10초를 넘기면 템플릿 문구로
-      timeoutMs: 10_000,
-      budgetMs: COURSE_TEXT_BUDGET_MS,
+      timeoutMs: trip?.nights ? OVERNIGHT_TEXT_BUDGET_MS : 10_000,
+      budgetMs: trip?.nights ? OVERNIGHT_TEXT_BUDGET_MS : COURSE_TEXT_BUDGET_MS,
     }, trip),
-  ["course-text-v8"],
+  ["course-text-v9"],
   { revalidate: EXTRACT_CACHE_SECONDS },
 );
 
@@ -96,7 +99,15 @@ export const POST = createGenerateHandler({
   },
   buildSpots: async (places, count, seen, trip) => {
     const search = createTourSearch({ apiKey: requireEnv("TOURAPI_KEY") });
-    const spots = await buildSpots(places, count, { search, seen, tastes: trip?.tastes });
+    const overnight = trip?.nights
+      ? await buildOvernight(places, {
+          search,
+          searchLodging: (at) => searchLodging(at, { apiKey: requireEnv("TOURAPI_KEY") }),
+          seen,
+          tastes: trip.tastes,
+        })
+      : null;
+    const spots = overnight ?? (await buildSpots(places, count, { search, seen, tastes: trip?.tastes }));
     return Promise.all(spots.map(describeSpot));
   },
   writeCourse,

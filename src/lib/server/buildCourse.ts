@@ -30,11 +30,11 @@ export function templateCourseText(places: RoutePoint[], trip?: Trip): { title: 
   const companion = companionLabel(trip?.companion);
   const tastes = tasteLabels(trip?.tastes);
   return {
-    title: `${companion ? `${companion} ` : ""}${places.length === 1 ? first : area}, 하루 여행`.slice(0, 60),
+    title: `${companion ? `${companion} ` : ""}${places.length === 1 ? first : area}, ${trip?.nights ? "1박 2일" : "하루"} 여행`.slice(0, 60),
     intro:
       tastes.length > 0
-        ? `${area} 이어지는 하루예요. ${tastes.join(", ")} 위주로 골랐어요.`
-        : `${area} 이어지는 하루예요. 둘러보기 좋은 곳을 골랐어요.`,
+        ? `${area} 이어지는 ${trip?.nights ? "이틀이에요" : "하루예요"}. ${tastes.join(", ")} 위주로 골랐어요.`
+        : `${area} 이어지는 ${trip?.nights ? "이틀이에요" : "하루예요"}. 둘러보기 좋은 곳을 골랐어요.`,
   };
 }
 
@@ -60,14 +60,18 @@ export function toSpot(candidate: Candidate, anchors: GeoPlace[]): Spot {
 export async function buildSpots(
   places: GeoPlace[],
   count: number,
-  { search, seen = [], tastes = [] }: { search: SearchNearby; seen?: string[]; tastes?: string[] },
+  {
+    search,
+    seen = [],
+    tastes = [],
+    plan = planSources(tastes, count),
+  }: { search: SearchNearby; seen?: string[]; tastes?: string[]; plan?: string[] },
 ): Promise<Spot[]> {
   const anchors = pickAnchors(places);
   // 적은 곳이 카페·식당이면 다시 추천하지 않는다. 공원·명소·문화시설은 그 여행의 목적지이므로 남긴다
   const anchorNames = new Set(places.flatMap((p) => [p.name, p.query]));
 
   const shown = new Set(seen);
-  const plan = planSources(tastes, count);
   const kinds = Math.min(MIN_KINDS, new Set(plan).size);
   const isVaried = (spots: Candidate[]) =>
     spots.length >= count &&

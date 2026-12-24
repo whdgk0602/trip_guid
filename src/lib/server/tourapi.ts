@@ -157,10 +157,12 @@ export function cleanTourText(value: string | undefined): string {
 const FACTS: [label: string, fields: string[]][] = [
   ["이용시간", ["opentimefood", "usetime", "usetimeculture", "usetimeleports", "opentime"]],
   ["쉬는 날", ["restdatefood", "restdate", "restdateculture", "restdateleports", "restdateshopping"]],
+  ["체크인", ["checkintime"]],
+  ["체크아웃", ["checkouttime"]],
   ["대표 메뉴", ["firstmenu"]],
   ["다른 메뉴", ["treatmenu"]],
   ["이용요금", ["usefee", "usefeeleports"]],
-  ["주차", ["parkingfood", "parking", "parkingculture", "parkingleports", "parkingshopping"]],
+  ["주차", ["parkingfood", "parking", "parkingculture", "parkingleports", "parkingshopping", "parkinglodging"]],
 ];
 
 /** 줄바꿈 없이 붙어 오는 이용시간을 요일·항목마다 나눈다. "10:30~22:00- 마지막 주문"처럼 온다 */
@@ -243,10 +245,10 @@ function toCoordinates({ mapx, mapy }: TourItem): { lat?: number; lng?: number }
   return lng && lat ? { lat, lng } : {};
 }
 
-function toCandidates(items: TourItem[], anchorIndex: number): (Candidate & { distance: number })[] {
+function toCandidates(items: TourItem[], anchorIndex: number, kindOf = classify): (Candidate & { distance: number })[] {
   return items
     .flatMap((item) => {
-      const kind = classify(item.lclsSystm3 ?? "");
+      const kind = kindOf(item.lclsSystm3 ?? "");
       if (!kind || !item.contentid || !item.title) return [];
       return [
         {
@@ -289,4 +291,33 @@ export function createTourSearch(options: TourOptions) {
     );
     return lists.flat();
   };
+}
+
+const LODGING_TYPE = "32";
+/** 숙소는 차로 옮겨 가도 되므로 장소보다 넓게 찾는다 */
+const LODGING_RADIUS_M = "10000";
+
+/** 숙박 분류(AC) 가운데 모텔(AC04)은 추천하지 않는다 */
+function classifyLodging(code: string): [string, string] | null {
+  return code.startsWith("AC") && !code.startsWith("AC04") ? ["lodging", "숙소"] : null;
+}
+
+/** 근처 숙소. 사진이 있는 곳을 앞에, 그 안에서는 가까운 순 */
+export async function searchLodging({ x, y }: Point, options: TourOptions): Promise<Candidate[]> {
+  const items = await callTour<TourItem>(
+    "locationBasedList2",
+    {
+      mapX: String(x),
+      mapY: String(y),
+      radius: LODGING_RADIUS_M,
+      contentTypeId: LODGING_TYPE,
+      numOfRows: "100",
+      arrange: "E",
+    },
+    options,
+  );
+  return toCandidates(items, 0, classifyLodging).map(({ distance: _distance, ...candidate }) => {
+    void _distance;
+    return candidate;
+  });
 }

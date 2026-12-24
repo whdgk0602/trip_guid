@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { UpstreamError } from "./llm";
-import { classify, cleanTourText, createTourSearch, fetchFestivals, fetchSpotDetail, splitFactLines, toPhoto } from "./tourapi";
+import { classify, cleanTourText, createTourSearch, fetchFestivals, fetchSpotDetail, searchLodging, splitFactLines, toPhoto } from "./tourapi";
 
 const anchor = { x: 127.05, y: 37.54 };
 
@@ -156,4 +156,16 @@ test("fetchFestivals reads dates and skips events without a location", async () 
     fetchFn: vi.fn(async () => tourResponse([event, { ...event, mapx: "" }])),
   });
   expect(list).toMatchObject([{ id: "tour-5", start: "2026-12-31", end: "2027-01-01", isFestival: true }]);
+});
+
+test("searchLodging leaves out motels and puts stays with a photo first", async () => {
+  const photo = { firstimage: "http://tong.visitkorea.or.kr/a.jpg", cpyrhtDivCd: "Type3" };
+  const fetchFn = vi.fn(async () =>
+    tourResponse([
+      item("1", 100, { lclsSystm3: "AC010100" }),
+      item("2", 200, { lclsSystm3: "AC040100", ...photo }),
+      item("3", 300, { lclsSystm3: "AC030200", ...photo }),
+    ]),
+  );
+  expect((await searchLodging(anchor, { apiKey: "k", fetchFn })).map((c) => c.id)).toEqual(["tour-3", "tour-1"]);
 });

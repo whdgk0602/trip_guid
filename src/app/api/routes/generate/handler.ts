@@ -1,5 +1,5 @@
 import { isValidRouteInput } from "@/app/validateRouteInput";
-import { TOUR_ID_PREFIX, type CourseMeta } from "@/lib/course";
+import { LODGING, TOUR_ID_PREFIX, type CourseMeta } from "@/lib/course";
 import { pickScene } from "@/lib/scenes";
 import { parseTrip, type Trip } from "@/lib/trip";
 import type { RoutePoint, Spot } from "@/lib/server/buildCourse";
@@ -10,6 +10,8 @@ import { RouteResolveError } from "@/lib/server/resolveRoutePlaces";
 
 /** 등급과 상관없이 모두 보여준다 (2026-12-23 결정: 가려진 칸이 있으면 여행 상품으로 보이지 않아서) */
 export const SPOT_COUNT = 5;
+/** 1박 2일: 하루 4곳씩과 숙소 */
+export const OVERNIGHT_SPOT_COUNT = 9;
 
 export type GenerateDeps = {
   resolvePlaces: (text: string) => Promise<GeoPlace[]>;
@@ -64,14 +66,18 @@ export function createGenerateHandler({
     if (!isValidRouteInput(text)) {
       return errorResponse("INVALID_INPUT", 400);
     }
-    const trip = parseTrip(body?.trip);
+    const asked = parseTrip(body?.trip);
 
     try {
       const places = await resolvePlaces(text);
-      const spots = await buildSpots(places, SPOT_COUNT, toSeenIds(body?.seen), trip);
+      const spots = await buildSpots(places, SPOT_COUNT, toSeenIds(body?.seen), asked);
       if (spots.length === 0) {
         return errorResponse("NO_NEARBY_SPOTS", 422);
       }
+
+      // 근처에 숙소가 없으면 당일 여행으로 만들고 화면에서 알린다
+      const dayTripOnly = asked?.nights === 1 && !spots.some((s) => s.category === LODGING);
+      const trip = dayTripOnly ? parseTrip({ ...asked, nights: undefined }) : asked;
 
       // 카카오가 준 이름·주소·좌표는 LLM, 캐시, 응답 어디에도 넣지 않는다
       const names = places.map(({ query }) => ({ query }));
@@ -84,7 +90,8 @@ export function createGenerateHandler({
       return Response.json({
         ...course,
         signature: sign(course),
-        requestedSpotCount: SPOT_COUNT,
+        requestedSpotCount: trip?.nights ? OVERNIGHT_SPOT_COUNT : SPOT_COUNT,
+        ...(dayTripOnly && { dayTripOnly }),
       });
     } catch (error) {
       if (error instanceof RouteResolveError) {

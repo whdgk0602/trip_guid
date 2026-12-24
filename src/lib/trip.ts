@@ -24,6 +24,8 @@ export type Trip = {
   end?: string;
   companion?: Companion;
   tastes?: Taste[];
+  /** 1박 2일이면 1. 당일이면 없다 */
+  nights?: 1;
 };
 
 function toDate(value: unknown): string | undefined {
@@ -39,19 +41,24 @@ export function parseTrip(value: unknown): Trip | undefined {
   const trip: Trip = {};
   const start = toDate(v.start);
   const end = toDate(v.end) ?? start;
-  if (start && end && start <= end) Object.assign(trip, { start, end });
+  const nights = v.nights === 1;
+  // 하루만 골라도 1박 2일이면 다음 날까지
+  if (start && end && start <= end) {
+    Object.assign(trip, { start, end: nights && start === end ? addDays(start, 1) : end });
+  }
   const companion = COMPANIONS.find(([key]) => key === v.companion)?.[0];
   if (companion) trip.companion = companion;
   const list = Array.isArray(v.tastes) ? v.tastes : [];
   const tastes = TASTES.map(([key]) => key).filter((key) => list.includes(key));
   if (tastes.length > 0) trip.tastes = tastes;
+  if (nights) trip.nights = 1;
   return Object.keys(trip).length > 0 ? trip : undefined;
 }
 
 type Query = Record<string, string | string[] | undefined>;
 
-export function tripFromQuery({ start, end, with: companion, like }: Query): Trip | undefined {
-  return parseTrip({ start, end, companion, tastes: typeof like === "string" ? like.split(",") : [] });
+export function tripFromQuery({ start, end, with: companion, like, stay }: Query): Trip | undefined {
+  return parseTrip({ start, end, companion, tastes: typeof like === "string" ? like.split(",") : [], nights: stay === "1" ? 1 : undefined });
 }
 
 /** 만들기 화면 주소의 물음표 뒤 */
@@ -61,6 +68,7 @@ export function tripQuery(text: string, trip?: Trip): string {
   if (trip?.end) query.set("end", trip.end);
   if (trip?.companion) query.set("with", trip.companion);
   if (trip?.tastes) query.set("like", trip.tastes.join(","));
+  if (trip?.nights) query.set("stay", "1");
   return query.toString();
 }
 

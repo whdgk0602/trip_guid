@@ -7,7 +7,7 @@ import {
 } from "./llm";
 
 const MAX_TITLE = 60;
-const MAX_SPOTS = 5;
+const MAX_SPOTS = 9;
 const MAX_NOTE = 200;
 const MIN_TRAVELOGUE = 30;
 const MAX_TRAVELOGUE = 800;

@@ -26,6 +26,8 @@ type GenerateResponse = CourseMeta & {
   spots: Spot[];
   /** 요청한 스팟 개수 — 주변 장소가 부족하면 spots가 이보다 적음 */
   requestedSpotCount?: number;
+  /** 근처에 숙소가 없어 1박 2일 대신 당일로 만들었다 */
+  dayTripOnly?: boolean;
   /** 갤러리 게시용 서버 서명 */
   signature?: string;
 };
@@ -81,14 +83,14 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
     if (!course) return;
     setSwapping(spotId);
     setSwapFailed(null);
-    const { signature, requestedSpotCount, ...rest } = course;
+    const { signature, requestedSpotCount, dayTripOnly, ...rest } = course;
     try {
       const response = await fetch("/api/routes/swap", {
         method: "POST",
         body: JSON.stringify({ course: rest, signature, spotId, seen: seenRef.current }),
       });
       if (!response.ok) throw new Error("swap failed");
-      setCourse({ ...((await response.json()) as GenerateResponse), requestedSpotCount });
+      setCourse({ ...((await response.json()) as GenerateResponse), requestedSpotCount, dayTripOnly });
       seenRef.current = [...new Set([...seenRef.current, spotId])];
     } catch {
       setSwapFailed(spotId);
@@ -172,7 +174,7 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
     );
   }
 
-  if (!course) return <LoadingView elapsed={elapsed} text={text} />;
+  if (!course) return <LoadingView elapsed={elapsed} text={text} overnight={trip?.nights === 1} />;
 
   const card = toCardCourse(course);
   const requested = course.requestedSpotCount;
@@ -230,6 +232,9 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
 
         <div className="px-5 pt-7 lg:mt-11 lg:flex lg:items-start lg:justify-between lg:gap-20 lg:p-0">
           <div className="min-w-0 lg:max-w-[640px] lg:flex-1">
+            {course.dayTripOnly && (
+              <p className={`${noteBox} mb-[22px]`}>근처에 묵을 곳이나 둘러볼 곳이 모자라 당일 여행으로 만들었어요</p>
+            )}
             {isFew && <p className={`${noteBox} mb-[22px]`}>주변 장소가 적어 {course.spots.length}개만 담았어요</p>}
             <CourseBody
               spots={course.spots}
@@ -260,7 +265,7 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
   );
 }
 
-function LoadingView({ elapsed, text }: { elapsed: number; text: string }) {
+function LoadingView({ elapsed, text, overnight }: { elapsed: number; text: string; overnight: boolean }) {
   const step = getLoadingStep(elapsed);
   const tip = LOADING_TIPS[Math.floor(elapsed / 4000) % LOADING_TIPS.length];
 
@@ -276,7 +281,7 @@ function LoadingView({ elapsed, text }: { elapsed: number; text: string }) {
               둘러보고 있어요
             </h1>
             <p className="mt-1.5 text-[15px] leading-[1.65] text-text-mute lg:mt-2 lg:text-body">
-              보통 10초 안에 완성돼요
+              {overnight ? "이틀 여행이라 20초쯤 걸려요" : "보통 10초 안에 완성돼요"}
             </p>
           </div>
 
