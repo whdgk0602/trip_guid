@@ -1,5 +1,600 @@
 [
  {
+  "id": "pkg-gyeongpo",
+  "theme": "1박 2일, 카페",
+  "text": "강릉 경포해변",
+  "title": "경포 바다와 함께하는 혼자 여행",
+  "intro": "경포해변의 고요한 바다를 바라보며 혼자만의 시간을 보내요. 따뜻한 카페와 편안한 숙소에서 쉬어가는 1박 2일이에요.",
+  "spots": [
+   {
+    "id": "tour-2891704",
+    "name": "AURA Cafe&Lounge",
+    "category": "카페",
+    "description": "H-AVENUE 호텔 1층에서 바다를 바라보며 커피를 마셔요.",
+    "address": "강원특별자치도 강릉시 창해로 423",
+    "lat": 37.7992913389,
+    "lng": 128.9138682806,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/01/2891701_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3547941",
+    "name": "빛고을식당",
+    "category": "식당",
+    "description": "집밥 같은 한식 한 그릇을 편안하게 먹어요.",
+    "address": "강원특별자치도 강릉시 창해로 473 (강문동)",
+    "lat": 37.8027519269,
+    "lng": 128.9101194924
+   },
+   {
+    "id": "tour-2891837",
+    "name": "강릉커피빵 본점",
+    "category": "카페",
+    "description": "강릉의 특색을 담은 커피빵을 맛보며 쉬어요.",
+    "address": "강원특별자치도 강릉시 창해로350번길 29 (강문동)",
+    "lat": 37.7965604459,
+    "lng": 128.9170605473,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/54/4093954_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-128758",
+    "name": "경포해수욕장",
+    "category": "명소",
+    "description": "넓은 명사오리 해변을 따라 천천히 걸어봐요.",
+    "address": "강원특별자치도 강릉시 창해로 514 (안현동)",
+    "lat": 37.8034055083,
+    "lng": 128.9102102476,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/89/4145189_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-2903111",
+    "name": "스카이베이호텔 경포",
+    "category": "숙소",
+    "description": "경포대 앞 5성급 호텔에서 편안히 쉬어요.",
+    "address": "강원특별자치도 강릉시 해안로 476 (강문동)",
+    "lat": 37.8042300218,
+    "lng": 128.907821915,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/01/2903101_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3536945",
+    "name": "경기해변횟집",
+    "category": "식당",
+    "description": "신선한 회와 대게를 함께 맛봐요.",
+    "address": "강원특별자치도 강릉시 창해로 473 (강문동)",
+    "lat": 37.8026979943,
+    "lng": 128.910091665
+   },
+   {
+    "id": "tour-125588",
+    "name": "경포도립공원",
+    "category": "명소",
+    "description": "경포대와 경포호 주변의 유산을 둘러봐요.",
+    "address": "강원특별자치도 강릉시 창해로 473 (강문동)",
+    "lat": 37.8026979943,
+    "lng": 128.910091665,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/06/3024906_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3454461",
+    "name": "경포호수광장",
+    "category": "공원",
+    "description": "아름다운 호수와 주변 경관을 즐겨요.",
+    "address": "강원특별자치도 강릉시 해안로 415 (초당동)",
+    "lat": 37.7977363562,
+    "lng": 128.9094960084,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/60/3460260_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2685656",
+    "name": "영덕대게",
+    "category": "식당",
+    "description": "대게와 회를 함께 맛보며 식사해요.",
+    "address": "강원특별자치도 강릉시 창해로 473",
+    "lat": 37.8026658553,
+    "lng": 128.9101352018,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/52/2709752_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   }
+  ],
+  "from": "경포해변",
+  "to": "한 바퀴",
+  "scene": "jeongdong",
+  "trip": {
+   "companion": "alone",
+   "tastes": [
+    "cafe"
+   ],
+   "nights": 1
+  }
+ },
+ {
+  "id": "pkg-daereungwon",
+  "theme": "1박 2일, 명소·골목",
+  "text": "경주 대릉원",
+  "title": "대릉원 한옥길 연인 산책",
+  "intro": "경주 대릉원 일원에서 고분과 한옥이 어우러진 골목을 걷는 1박 2일 여행이에요. 고즈넉한 분위기 속에서 연인과 조용히 추억을 쌓아요.",
+  "spots": [
+   {
+    "id": "tour-1492402",
+    "name": "경주 대릉원 일원",
+    "category": "명소",
+    "description": "신라 고분들이 고즈넉하게 자리한 대릉원 일원에서 산책해요.",
+    "address": "경상북도 경주시 황남동",
+    "lat": 35.8382,
+    "lng": 129.2128,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/98/4105798_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-2736687",
+    "name": "도솔마을",
+    "category": "식당",
+    "description": "140년 된 한옥에서 정갈한 한식을 맛보며 식사해요.",
+    "address": "경상북도 경주시 손효자길 8-13 (황남동)",
+    "lat": 35.8369625975,
+    "lng": 129.2112465586,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/64/2736964_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-971032",
+    "name": "경주역사유적지구 [유네스코 세계유산]",
+    "category": "명소",
+    "description": "유네스코 세계유산에 담긴 신라의 역사와 문화를 느끼며 걸어요.",
+    "address": "경상북도 경주시 태종로 757",
+    "lat": 35.8385213922,
+    "lng": 129.2122627837,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/72/3554372_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-2903779",
+    "name": "프롬상록",
+    "category": "카페",
+    "description": "한옥 카페에서 따뜻한 차를 마시며 여유를 즐겨요.",
+    "address": "경상북도 경주시 포석로1068번길 17-5",
+    "lat": 35.8364882919007,
+    "lng": 129.211835104711,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/46/4056446_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2446529",
+    "name": "경주수호정",
+    "category": "숙소",
+    "description": "소나무와 황토, 짚으로 지은 한옥스테이에서 하룻밤을 쉬어요.",
+    "address": "경상북도 경주시 포석로1068번길 15-15",
+    "lat": 35.8368132387,
+    "lng": 129.2110685007,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/82/4175782_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3367497",
+    "name": "미추왕릉",
+    "category": "명소",
+    "description": "대릉원 내 네 번째 규모의 미추왕릉 앞에서 잠시 머물러요.",
+    "address": "경상북도 경주시 황남동",
+    "lat": 35.8365904,
+    "lng": 129.2134991,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/81/3367481_image2_1.JPG",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2903751",
+    "name": "포석로 소갈비찜",
+    "category": "식당",
+    "description": "황남동 한식 전문점에서 소갈비찜을 나누며 식사해요.",
+    "address": "경상북도 경주시 포석로1068번길 22",
+    "lat": 35.8359050279,
+    "lng": 129.2118406766,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/34/2903734_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3032585",
+    "name": "쪽샘지구",
+    "category": "명소",
+    "description": "대릉원 동쪽 왕족과 귀족의 집단 묘역을 둘러보며 산책해요.",
+    "address": "경상북도 경주시 태종로 788 (황오동)",
+    "lat": 35.8399541038,
+    "lng": 129.2143085971,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/54/4170654_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-2902799",
+    "name": "1894사랑채",
+    "category": "카페",
+    "description": "한옥 카페에서 달콤한 디저트와 함께 대화를 나눠요.",
+    "address": "경상북도 경주시 포석로1068번길 23",
+    "lat": 35.8359827986,
+    "lng": 129.2119545525,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/86/2902786_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   }
+  ],
+  "from": "대릉원",
+  "to": "한 바퀴",
+  "scene": "jeongdong",
+  "trip": {
+   "companion": "couple",
+   "tastes": [
+    "attraction"
+   ],
+   "nights": 1
+  }
+ },
+ {
+  "id": "pkg-haeundae",
+  "theme": "1박 2일, 맛집",
+  "text": "부산 해운대에서 광안리까지",
+  "title": "해운대와 광안리 친구 여행",
+  "intro": "해운대와 광안리를 오가며 친구와 함께 바다와 맛집을 즐기는 1박 2일 여행이에요.",
+  "spots": [
+   {
+    "id": "tour-2860851",
+    "name": "싱싱뽈락회 해운대본점",
+    "category": "식당",
+    "description": "해운대 해수욕장 근처에서 자연산 회를 맛봐요.",
+    "address": "부산광역시 해운대구 해운대해변로209번나길 64 (우동)",
+    "lat": 35.1596714725,
+    "lng": 129.1571068542,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/50/2860850_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2860782",
+    "name": "오반장",
+    "category": "식당",
+    "description": "해운대역 5번 출구에서 가까운 고기 맛집에서 식사해요.",
+    "address": "부산광역시 해운대구 구남로24번길 20 (우동)",
+    "lat": 35.1614469419,
+    "lng": 129.1592365751,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/67/2860767_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-4188866",
+    "name": "도현당",
+    "category": "카페",
+    "description": "유기농 흑미찹쌀도넛을 만드는 베이커리카페에서 쉬어요.",
+    "address": "부산광역시 해운대구 해운대해변로 257 (우동)",
+    "lat": 35.1596847187,
+    "lng": 129.1595150449
+   },
+   {
+    "id": "tour-126081",
+    "name": "해운대해수욕장",
+    "category": "명소",
+    "description": "넓은 백사장과 잔잔한 물결이 어우러진 해변을 거닐어요.",
+    "address": "부산광역시 해운대구 해운대해변로 264",
+    "lat": 35.1590840227,
+    "lng": 129.1602785648,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/47/4105447_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-985337",
+    "name": "선셋호텔",
+    "category": "숙소",
+    "description": "해운대 중심에서 하룻밤을 지내요.",
+    "address": "부산광역시 해운대구 구남로 46",
+    "lat": 35.1601422526,
+    "lng": 129.1614006531,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/69/4077869_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3582279",
+    "name": "콩셉트",
+    "category": "식당",
+    "description": "광안리 해변 인근에서 두부와 콩 디저트를 즐겨요.",
+    "address": "부산광역시 수영구 광남로 187 (광안동)",
+    "lat": 35.15763319656356,
+    "lng": 129.11995475654462,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/61/3582161_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3014718",
+    "name": "성진활어판매장",
+    "category": "식당",
+    "description": "지상 10층 회 센터에서 활어회를 맛봐요.",
+    "address": "부산광역시 수영구 민락동",
+    "lat": 35.15532116949477,
+    "lng": 129.12389680639114,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/93/3014393_image2_1.JPG",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-126078",
+    "name": "광안리해수욕장",
+    "category": "명소",
+    "description": "맑고 푸른 바다와 고운 백사장이 어우러진 광안리 해변을 거닐어요.",
+    "address": "부산광역시 수영구 광안해변로 219 (광안동)",
+    "lat": 35.1531932737,
+    "lng": 129.1189760936,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource_photo/46/4140046_image2_1.JPG",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-3014437",
+    "name": "민락해변공원",
+    "category": "공원",
+    "description": "광안리해수욕장 민락동 쪽 해안가 가장자리에 있는 공원에서 산책해요.",
+    "address": "부산광역시 수영구 민락동",
+    "lat": 35.155361,
+    "lng": 129.123391,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/62/3014362_image2_1.JPG",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   }
+  ],
+  "from": "해운대",
+  "to": "광안리",
+  "scene": "jeongdong",
+  "trip": {
+   "companion": "friend",
+   "tastes": [
+    "food"
+   ],
+   "nights": 1
+  }
+ },
+ {
+  "id": "pkg-hamdeok",
+  "theme": "1박 2일, 바다",
+  "text": "제주 함덕에서 성산까지",
+  "title": "함덕과 성산 바다 여행",
+  "intro": "에메랄드빛 바닷가와 따뜻한 햇살이 반기는 제주 동쪽을 가족과 함께 돌아봐요.",
+  "spots": [
+   {
+    "id": "tour-2899605",
+    "name": "반디파스타",
+    "category": "식당",
+    "description": "함덕해수욕장 앞에 자리한 파스타 전문점에서 식사해요.",
+    "address": "제주특별자치도 제주시 조함해안로 528",
+    "lat": 33.5424881703155,
+    "lng": 126.669212607777,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/00/2899600_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2783406",
+    "name": "델문도",
+    "category": "카페",
+    "description": "백사장 한가운데서 바다 위에 떠 있는 듯한 카페에서 쉬어요.",
+    "address": "제주특별자치도 제주시 조천읍 조함해안로 519-10",
+    "lat": 33.5435814554,
+    "lng": 126.6687179173,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/13/2784613_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-126451",
+    "name": "함덕해수욕장",
+    "category": "명소",
+    "description": "에메랄드빛 보석 같은 바닷가를 거닐어요.",
+    "address": "제주특별자치도 제주시 조천읍 조함해안로 525",
+    "lat": 33.5428267549,
+    "lng": 126.6705103211,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/00/3354600_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3545735",
+    "name": "만춘서점",
+    "category": "문화",
+    "description": "2016년 시작된 함덕의 독립서점에서 책을 펼쳐요.",
+    "address": "제주특별자치도 제주시 조천읍 함덕로 9",
+    "lat": 33.54072434423091,
+    "lng": 126.67343088634944,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/50/3545550_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-232287",
+    "name": "소노벨 제주",
+    "category": "숙소",
+    "description": "지중해 휴양지 같은 숙소에서 편안히 쉬어요.",
+    "address": "제주특별자치도 제주시 신북로 577 대명리조트",
+    "lat": 33.541313,
+    "lng": 126.671924,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/16/4071016_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2833201",
+    "name": "성산 부뚜막식당",
+    "category": "식당",
+    "description": "성산일출봉 근처 고성리의 작은 노포에서 식사해요.",
+    "address": "제주특별자치도 서귀포시 성산읍 고성오조로 11",
+    "lat": 33.4450984983,
+    "lng": 126.9135407085,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/96/2833196_image2_1.png",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2755445",
+    "name": "드르쿰다 성산점",
+    "category": "카페",
+    "description": "광치기 해변에서 2분 거리에 있는 카페에서 커피를 마셔요.",
+    "address": "제주특별자치도 서귀포시 성산읍 섭지코지로25번길 64",
+    "lat": 33.4444675223,
+    "lng": 126.9191111123,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/88/2755588_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-129072",
+    "name": "신양마을",
+    "category": "명소",
+    "description": "가장 먼저 해가 뜨는 마을의 아침 풍경을 담아요.",
+    "address": "제주특별자치도 서귀포시 성산읍 신양로 13",
+    "lat": 33.438517,
+    "lng": 126.917515,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/52/4068852_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-2755470",
+    "name": "해왓",
+    "category": "식당",
+    "description": "시원한 파란색 외관이 눈에 띄는 식당에서 식사해요.",
+    "address": "제주특별자치도 서귀포시 성산읍 신고로 30-1",
+    "lat": 33.4385220777,
+    "lng": 126.9171662731,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/86/4115286_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   }
+  ],
+  "from": "제주 함덕",
+  "to": "성산",
+  "scene": "jeongdong",
+  "trip": {
+   "companion": "family",
+   "nights": 1
+  }
+ },
+ {
   "id": "pkg-gwangalli",
   "theme": "바다",
   "text": "부산 광안리 해수욕장",

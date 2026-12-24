@@ -7,15 +7,16 @@ test("every package is a complete course of public tourism data", () => {
   expect(new Set(PACKAGES.map((p) => p.id)).size).toBe(PACKAGES.length);
   for (const p of PACKAGES) {
     expect(p.id).toMatch(/^pkg-[a-z]+$/);
-    expect(p.spots).toHaveLength(5);
+    expect(p.spots).toHaveLength(p.trip?.nights ? 9 : 5);
     expect(p.spots.every((s) => isTourSpot(s) && s.description.endsWith("요."))).toBe(true);
     expect(parseTrip(p.trip)).toEqual(p.trip);
   }
 });
 
-test("every tab has three trips, and no trip is left without a tab", () => {
+test("every tab has one overnight and three day trips, and no trip is left without a tab", () => {
   for (const [key] of PACKAGE_TABS) {
-    expect(PACKAGES.filter((p) => p.trip?.companion === key)).toHaveLength(3);
+    const trips = PACKAGES.filter((p) => p.trip?.companion === key);
+    expect(trips.map((p) => p.trip?.nights ?? 0)).toEqual([1, 0, 0, 0]);
   }
-  expect(PACKAGES).toHaveLength(PACKAGE_TABS.length * 3);
+  expect(PACKAGES).toHaveLength(PACKAGE_TABS.length * 4);
 });

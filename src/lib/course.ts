@@ -95,9 +95,12 @@ export function splitTitle(title: string): string[] {
   return m ? [m[1], m[2]] : [title];
 }
 
-/** 목록 카드의 대표 사진. 자를 수 있는 사진을 먼저 쓴다 */
+/** 목록 카드의 대표 사진. 자를 수 있는 사진 가운데 여행지다운 명소·공원을 먼저 쓴다 */
 export function coverPhoto(spots: Spot[]): SpotPhoto | undefined {
-  const photos = spots.flatMap((s) => (s.photo ? [s.photo] : []));
+  const isScenic = (s: Spot) => ["명소", "공원"].includes(toCategory(s.category));
+  const photos = [...spots.filter(isScenic), ...spots.filter((s) => !isScenic(s))].flatMap((s) =>
+    s.photo ? [s.photo] : [],
+  );
   return photos.find((p) => p.canExport) ?? photos[0];
 }
 

@@ -139,3 +139,17 @@ describe("resolveRoutePlaces", () => {
     });
   });
 });
+
+test("looks again inside the named city when a bare name lands far away", async () => {
+  const at = (name: string, x: number, y: number, address: string) => ({ query: name, name, address, x, y });
+  const found: Record<string, ReturnType<typeof at>> = {
+    "제주 함덕": at("제주 함덕", 126.67, 33.54, "제주특별자치도 제주시"),
+    성산: at("성산", 128.69, 35.2, "경남 창원시 성산구"),
+    "제주 성산": at("제주 성산", 126.93, 33.46, "제주특별자치도 서귀포시 성산읍"),
+  };
+  const places = await resolveRoutePlaces("제주 함덕에서 성산까지", {
+    extractPlaceNames: async () => ["제주 함덕", "성산"],
+    geocode: async (name) => found[name] ?? null,
+  });
+  expect(places.map((p) => [p.query, p.x])).toEqual([["제주 함덕", 126.67], ["성산", 126.93]]);
+});

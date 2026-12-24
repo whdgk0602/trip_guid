@@ -126,15 +126,15 @@ export default function LandingClient({
         </section>
 
         <section className="mx-auto w-full max-w-[1168px] pt-12 lg:px-6 lg:pt-[88px]">
-          <h2 className="px-5 text-section font-semibold tracking-[-0.02em] lg:px-0 lg:text-section-lg">바로 떠나는 하루 여행</h2>
+          <h2 className="px-5 text-section font-semibold tracking-[-0.02em] lg:px-0 lg:text-section-lg">바로 떠나는 추천 여행</h2>
           <div className="mt-1 px-5 lg:px-0">
             <FilterTabs label="누구와 떠나는 여행" options={PACKAGE_TABS} value={tab} onChange={setTab} />
           </div>
-          <ul className="flex gap-3 overflow-x-auto px-5 pt-3 pb-1 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pt-[18px]">
+          <ul className="flex gap-3 overflow-x-auto px-5 pt-3 pb-1 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 lg:pt-[18px]">
             {packages.filter((p) => p.trip?.companion === tab).map((p) => (
               <li key={p.id} className="w-[216px] shrink-0 lg:w-auto">
                 <Link href={`/course/${p.id}`} className="block no-underline">
-                  <CourseCard title={p.title} summary={p.theme} spots={p.spots} imageClass="h-[150px] lg:h-[220px]" />
+                  <CourseCard title={p.title} summary={p.theme} spots={p.spots} imageClass="h-[150px] lg:h-[180px]" />
                 </Link>
               </li>
             ))}

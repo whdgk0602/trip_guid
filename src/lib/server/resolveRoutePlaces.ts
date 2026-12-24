@@ -62,9 +62,13 @@ export async function resolveRoutePlaces(
 
   // 순차 지오코딩: 각 지명을 직전에 찾은 지점 기준으로 해석 (경로는 이어져 있으므로)
   const places: GeoPlace[] = [];
+  /** 문장에 나온 도시 이름. "제주 함덕에서 성산까지"의 성산을 제주에서 찾을 때 쓴다 */
+  let area: string | null = null;
   for (const name of names) {
     const previous = places.at(-1);
     const region = toRegion(name);
+    const areaWord = name.split(" ")[0];
+    if (toRegion(areaWord)) area = areaWord;
     if (region && previous && isInRegion(previous.address, region)) continue;
 
     // 바로 앞이 도시 이름이면 "부산 서면역"으로 먼저 찾아 보고, 그 도시 안이면 도시를 대신한다
@@ -78,9 +82,14 @@ export async function resolveRoutePlaces(
       }
     }
 
-    const place = await geocode(name, previous);
-    if (!place) continue;
-    if (previous && distanceKm(previous, place) > MAX_HOP_KM) continue;
+    const isNear = (p: GeoPlace | null): p is GeoPlace =>
+      p !== null && (!previous || distanceKm(previous, p) <= MAX_HOP_KM);
+    let place = await geocode(name, previous);
+    if (!isNear(place) && previous && area && !region && areaWord !== area) {
+      const inArea = await geocode(`${area} ${name}`, previous);
+      place = inArea && { ...inArea, query: name };
+    }
+    if (!isNear(place)) continue;
     if (places.some((p) => samePoint(p, place))) continue;
     places.push(place);
   }
