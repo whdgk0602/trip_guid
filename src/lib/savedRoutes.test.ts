@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   addSavedRoute,
   filterRoutesByVisibility,
+  findSameCourse,
   loadSavedRoutes,
   persistSavedRoutes,
   removeKakaoPlaces,
@@ -203,4 +204,15 @@ describe("removeKakaoPlaces", () => {
 test("removeSavedRoute removes only the given course", () => {
   const routes = addSavedRoute(addSavedRoute([], course, "private"), course, "public");
   expect(removeSavedRoute(routes, routes[0].id)).toEqual([routes[1]]);
+});
+
+test("findSameCourse recognises a trip already saved, but not one with other places", () => {
+  const trip = {
+    title: "애월 산책",
+    intro: "",
+    spots: [{ id: "tour-1", name: "a", category: "카페", description: "", address: "" }],
+  };
+  const saved = addSavedRoute([], trip, "private");
+  expect(findSameCourse(saved, trip)?.id).toBe(saved[0].id);
+  expect(findSameCourse(saved, { ...trip, spots: [{ ...trip.spots[0], id: "tour-2" }] })).toBeUndefined();
 });

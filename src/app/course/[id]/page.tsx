@@ -5,11 +5,13 @@ import { cache } from "react";
 import { getStore } from "@/app/api/gallery/deps";
 import { CourseBody } from "@/components/CourseBody";
 import { CourseCover } from "@/components/CourseCover";
+import { SavePackageButton } from "@/components/SavePackageButton";
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { SiteHeader } from "@/components/SiteHeader";
-import { primaryButton } from "@/components/ui";
+import { outlineButton, primaryButton } from "@/components/ui";
 import { coverPhoto, routeLabel, splitTitle, toCardCourse } from "@/lib/course";
-import { findPackage } from "@/lib/packages";
+import { findPackage, type TripPackage } from "@/lib/packages";
+import { signCourse } from "@/lib/server/courseSignature";
 import { getPublicCourse } from "@/lib/server/gallery";
 import { tripQuery } from "@/lib/trip";
 
@@ -35,6 +37,13 @@ export async function generateMetadata({ params }: PageProps<"/course/[id]">): P
   };
 }
 
+/** 내 코스에 담을 내용. 나중에 공개할 수 있게 서명을 붙인다 */
+function toSavable({ title, intro, spots, from, to, scene, trip }: TripPackage) {
+  const course = { title, intro, spots, from, to, scene, trip };
+  const secret = process.env.GALLERY_SIGNING_SECRET;
+  return { ...course, signature: secret ? signCourse(course, secret) : undefined };
+}
+
 export default async function SharedCoursePage({ params }: PageProps<"/course/[id]">) {
   const course = await loadCourse((await params).id);
   if (!course) notFound();
@@ -58,9 +67,10 @@ export default async function SharedCoursePage({ params }: PageProps<"/course/[i
         </h1>
         <p className="mt-3 mb-8 text-body text-text-sub">{course.intro}</p>
         <CourseBody spots={course.spots} trip={course.trip} />
-        <div className="mt-9 flex flex-col gap-2 lg:flex-row">
+        {pack && <SavePackageButton course={toSavable(pack)} className="mt-9" />}
+        <div className={`${pack ? "mt-2" : "mt-9"} flex flex-col gap-2 lg:flex-row`}>
           <ShareLinkButton id={course.id} title={course.title} className="lg:flex-1" />
-          <Link href={pack ? `/?${tripQuery(pack.text, pack.trip)}` : "/"} className={`${primaryButton} lg:flex-1`}>
+          <Link href={pack ? `/?${tripQuery(pack.text, pack.trip)}` : "/"} className={`${pack ? outlineButton : primaryButton} lg:flex-1`}>
             {pack ? "내 조건으로 바꿔 만들기" : "나도 여행 만들기"}
           </Link>
         </div>

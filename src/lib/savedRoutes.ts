@@ -1,6 +1,6 @@
 import { isTourSpot, type CourseMeta, type Spot } from "./course";
 
-type Course = CourseMeta & {
+export type Course = CourseMeta & {
   title: string;
   intro: string;
   spots: Spot[];
@@ -34,6 +34,12 @@ export function addSavedRoute(
     createdAt: new Date().toISOString(),
   };
   return [...routes, newRoute];
+}
+
+/** 이미 담은 같은 코스 (제목과 장소가 모두 같은 것) */
+export function findSameCourse(routes: SavedRoute[], course: Course): SavedRoute | undefined {
+  const key = (c: Course) => JSON.stringify([c.title, c.spots.map((s) => s.id)]);
+  return routes.find((route) => key(route) === key(course));
 }
 
 export function setSavedRouteVisibility(
