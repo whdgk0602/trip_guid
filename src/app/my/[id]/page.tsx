@@ -33,6 +33,7 @@ import { koreanCount } from "@/lib/korean";
 import { loadSavedRoutes, persistSavedRoutes, removeSavedRoute, type SavedRoute } from "@/lib/savedRoutes";
 import { splitStory, storyTitle } from "@/lib/story";
 import { getTier, type Tier } from "@/lib/tier";
+import { koreanDate } from "@/lib/trip";
 import { requestAiTravelogue } from "@/lib/travelogueClient";
 
 /** 한 칸 배치, 내용 폭 최대 640px (시안 DCheckin, DStory) */
@@ -289,6 +290,21 @@ export default function CourseDetailPage() {
 
   // ── 무료: 코스를 보여주고, 기록 기능은 아래에서 안내 ─────────────
   if (tier !== "premium") {
+    // 다녀올 날짜가 지났으면 기록 안내를 먼저 보여준다
+    const isPast = Boolean(route.trip?.end && route.trip.end < koreanDate());
+    const invite = (
+      <section className="mt-9 rounded-[10px] bg-surface p-[18px]">
+        <h2 className="text-[17px] font-semibold tracking-[-0.02em]">
+          {isPast ? "잘 다녀오셨나요? 여행기로 남겨 보세요" : "다녀오면 여행기로 남겨 보세요"}
+        </h2>
+        <p className="mt-1 mb-4 text-meta leading-[1.65] text-text-sub">
+          메모 한 줄과 사진을 남기면 AI가 한 편의 글로 엮어 드려요. 프리미엄에서 쓸 수 있고, 체험용이라 실제로 결제되지 않아요.
+        </p>
+        <Link href="/plan" className={primaryButton}>
+          예시 여행기 보기
+        </Link>
+      </section>
+    );
     return (
       <div className="flex min-h-screen flex-col">
         <SiteHeader />
@@ -297,18 +313,11 @@ export default function CourseDetailPage() {
           {heading}
           <p className="mt-3 text-body text-text-sub">{route.intro}</p>
           {actions}
+          {isPast && invite}
           <div className="mt-8">
             <CourseBody spots={route.spots} trip={route.trip} />
           </div>
-          <section className="mt-9 rounded-[10px] bg-surface p-[18px]">
-            <h2 className="text-[17px] font-semibold tracking-[-0.02em]">다녀온 길을 기록해 보세요</h2>
-            <p className="mt-1 mb-4 text-meta leading-[1.65] text-text-sub">
-              스팟마다 메모와 사진을 남기고, 모두 다녀오면 AI가 여행기로 정리해 드려요. 프리미엄에서 쓸 수 있어요.
-            </p>
-            <Link href="/plan" className={primaryButton}>
-              프리미엄 알아보기
-            </Link>
-          </section>
+          {!isPast && invite}
           {deleteButton}
         </main>
       </div>

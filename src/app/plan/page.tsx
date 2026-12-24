@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { OptionRow } from "@/components/OptionRow";
 import { SiteHeader } from "@/components/SiteHeader";
-import { CoverImage } from "@/components/SpotPhoto";
-import { outlineButton, primaryButton } from "@/components/ui";
+import { noteBox, outlineButton, primaryButton } from "@/components/ui";
 import { getOrCreateAnonymousId } from "@/lib/anonymousId";
 import { getTier, setTier, type Tier } from "@/lib/tier";
 
@@ -15,21 +14,31 @@ type Phase = "compare" | "payment" | "complete";
 const PRICE = "4,900원";
 
 const ROWS: { label: string; free: string; premium: string }[] = [
-  { label: "코스 만들기", free: "무제한", premium: "무제한" },
-  { label: "장소 상세, 축제", free: "모두 보기", premium: "모두 보기" },
+  { label: "다녀온 기록", free: "없음", premium: "사진과 메모" },
+  { label: "AI 여행기", free: "없음", premium: "여행마다 한 편" },
   { label: "공유 카드", free: "서비스 이름 표시", premium: "표시 없음" },
-  { label: "체크인 기록", free: "없음", premium: "사진과 메모" },
-  { label: "AI 여행기", free: "없음", premium: "있음" },
+];
+
+/** 지어낸 예시. 실제 가게의 후기처럼 보이지 않게 공공 장소만 쓰고, 화면에 예시라고 적는다 */
+const SAMPLE_NOTES = [
+  { place: "대릉원", note: "능 사이 길이 조용했다. 말없이 걸어도 좋았음" },
+  { place: "첨성대", note: "생각보다 작아서 둘 다 웃었다" },
+  { place: "월정교", note: "불 켜질 때까지 기다림. 손이 시렸지만 잘한 일" },
+];
+
+const SAMPLE_STORY = [
+  "대릉원에서는 둘 다 말이 없었다. 둥근 능 사이로 난 길이 조용해서, 말없이 걸어도 어색하지 않았다.",
+  "첨성대 앞에서는 같이 웃었다. 교과서에서 보던 것보다 작았기 때문이다. 월정교에 불이 켜질 때까지는 손이 시렸다. 그래도 기다리길 잘했다고, 돌아오는 길에 몇 번이나 말했다.",
 ];
 
 const METHODS = [
   { value: "card", title: "신용·체크카드", desc: "카드 번호는 입력하지 않아요" },
-  { value: "easy", title: "간편결제", desc: "버튼 한 번으로 결제해요" },
-  { value: "phone", title: "휴대폰 결제", desc: "통신 요금에 더해져요" },
+  { value: "easy", title: "간편결제", desc: "비밀번호를 묻지 않아요" },
+  { value: "phone", title: "휴대폰 결제", desc: "통신 요금에 더해지지 않아요" },
 ];
 
 /** 실제 결제 없음 — 전달 문서 6장: 안내 화면과 결제 화면에 꼭 남긴다 */
-const DEMO_NOTE = "포트폴리오 시연용 서비스라 실제 결제는 이루어지지 않아요.";
+const DEMO_NOTE = "체험용이라 실제로 결제되지 않아요. 돈이 나가지 않으니 편하게 눌러 보세요.";
 
 const heading = "font-title font-normal leading-[1.4] tracking-[-0.03em]";
 
@@ -108,10 +117,10 @@ export default function PlanPage() {
                 <dt className="self-stretch border-t border-line pt-3 font-semibold">결제 금액</dt>
                 <dd className="border-t border-line pt-3 text-right text-name font-semibold">{PRICE}</dd>
               </dl>
-              <button type="submit" className={`${primaryButton} mt-7 mb-3.5 w-full lg:mt-[22px]`}>
-                {PRICE} 결제하기
+              <p className={`${noteBox} mt-7 lg:mt-[22px]`}>{DEMO_NOTE}</p>
+              <button type="submit" className={`${primaryButton} mt-3 w-full`}>
+                {PRICE} 결제하기 (체험)
               </button>
-              <p className="text-caption text-text-mute">{DEMO_NOTE}</p>
             </div>
           </form>
         </main>
@@ -140,11 +149,11 @@ export default function PlanPage() {
             ))}
           </ul>
           <div className="flex flex-col gap-2">
-            <Link href="/" className={primaryButton}>
-              새 코스 만들기
+            <Link href="/my" className={primaryButton}>
+              내 코스에서 기록 시작하기
             </Link>
-            <Link href="/my" className={outlineButton}>
-              내 코스 보기
+            <Link href="/" className={outlineButton}>
+              새 여행 만들기
             </Link>
           </div>
         </main>
@@ -157,18 +166,41 @@ export default function PlanPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <div className="mx-auto w-full max-w-[1168px] lg:flex lg:items-start lg:gap-[72px] lg:px-6 lg:pt-14 lg:pb-[72px]">
-        {/* 시안의 예시 사진 자리. 쓸 수 있는 사진이 생기기 전까지 공용 이미지를 쓴다 */}
-        <CoverImage className="h-[220px] lg:h-[560px] lg:w-[400px] lg:flex-1 lg:rounded-panel" />
-        <main className="px-5 pt-[26px] pb-8 lg:min-w-0 lg:flex-[1.15] lg:p-0">
+      <main className="mx-auto w-full max-w-[1168px] px-5 pt-[26px] pb-8 lg:flex lg:items-start lg:gap-[72px] lg:px-6 lg:pt-14 lg:pb-[72px]">
+        <div className="lg:min-w-0 lg:flex-1">
           <h1 className={`${heading} text-title lg:text-[36px]`}>
-            같은 길을 조금 더
+            다녀온 여행이
             <br />
-            깊게 걷고 싶다면
+            한 편의 글이 됩니다
           </h1>
-          <p className="mt-2 mb-[22px] text-[15px] leading-[1.65] text-text-sub lg:mt-2.5 lg:mb-6 lg:text-body">
-            다녀온 기록을 사진과 여행기로 남겨 보세요.
+          <p className="mt-2 text-[15px] leading-[1.65] text-text-sub lg:mt-2.5 lg:text-body">
+            다녀온 곳마다 메모 한 줄과 사진을 남기면, AI가 그 기록을 엮어 여행기로 써 드려요.
           </p>
+
+          <section aria-labelledby="sample" className="mt-7 rounded-panel bg-surface px-5 py-6 lg:p-8">
+            <h2 id="sample" className="text-meta font-semibold text-primary">
+              예시로 보는 여행기
+            </h2>
+            <p className="mt-0.5 text-caption text-text-mute">실제 후기가 아니라 지어낸 글이에요.</p>
+            <dl className="mt-4 border-y border-line-strong py-3 text-[15px] leading-[1.6]">
+              {SAMPLE_NOTES.map((n) => (
+                <div key={n.place} className="flex gap-3 py-1">
+                  <dt className="w-14 shrink-0 font-semibold">{n.place}</dt>
+                  <dd className="min-w-0 text-text-sub">{n.note}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-5 flex flex-col gap-3 text-body leading-[1.8]">
+              {SAMPLE_STORY.map((t) => (
+                <p key={t}>{t}</p>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <div className="mt-9 lg:mt-0 lg:min-w-0 lg:flex-1">
+          <h2 className="text-section font-semibold tracking-[-0.02em]">프리미엄에서 달라지는 것</h2>
+          <p className="mt-1 mb-2 text-meta text-text-mute">여행 만들기, 장소 소개, 축제, 1박 2일은 모두 무료예요.</p>
           <table className="w-full">
             <caption className="sr-only">무료와 프리미엄 비교</caption>
             <thead>
@@ -211,12 +243,12 @@ export default function PlanPage() {
               </button>
             )}
           </div>
-          <p className="text-caption text-text-mute">{DEMO_NOTE}</p>
-          <p className="text-caption text-text-mute">
+          <p className={noteBox}>{DEMO_NOTE}</p>
+          <p className="mt-3 text-caption text-text-mute">
             등급은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우거나 기기를 바꾸면 무료로 돌아가요.
           </p>
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }
