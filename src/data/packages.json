@@ -1,0 +1,463 @@
+[
+ {
+  "id": "pkg-jeonju",
+  "theme": "친구와, 맛집",
+  "text": "전주 한옥마을",
+  "title": "전주 한옥마을 친구와 떠나는 하루",
+  "intro": "전주 한옥마을에서 친구와 함께 골목길을 걸으며 맛집과 명소를 즐겨요.",
+  "spots": [
+   {
+    "id": "tour-1855141",
+    "name": "교동석갈비",
+    "category": "식당",
+    "description": "전주중앙초등학교 옆에 자리한 갈비 전문점에서 친구와 식사해요.",
+    "address": "전북특별자치도 전주시 완산구 태조로 26",
+    "lat": 35.814739,
+    "lng": 127.15186,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/37/1976737_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-1855062",
+    "name": "교동떡갈비",
+    "category": "식당",
+    "description": "경기전 인근에서 떡갈비 전문점의 정겨운 분위기를 느껴요.",
+    "address": "전북특별자치도 전주시 완산구 은행로 52",
+    "lat": 35.8153003225,
+    "lng": 127.1522638506,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/33/1976733_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3066295",
+    "name": "안마 족욕 카페 전망",
+    "category": "카페",
+    "description": "한옥마을 안 카페에서 안마와 족욕으로 피로를 풀어요.",
+    "address": "전북특별자치도 전주시 완산구 은행로 61 (교동)",
+    "lat": 35.8145940318,
+    "lng": 127.1527576686,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/83/3066283_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3056624",
+    "name": "한복남 전주한옥마을점",
+    "category": "명소",
+    "description": "한옥마을 안에서 한복을 대여하고 친구와 추억을 남겨요.",
+    "address": "전북특별자치도 전주시 완산구 태조로 21 (교동)",
+    "lat": 35.8145322728364,
+    "lng": 127.15236554922,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/32/3583132_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2606578",
+    "name": "전주부채문화관",
+    "category": "문화",
+    "description": "전주한옥마을 중앙에서 부채의 역사와 문화를 만나요.",
+    "address": "전북특별자치도 전주시 완산구 경기전길 93 (풍남동3가)",
+    "lat": 35.8154217009,
+    "lng": 127.1516378451,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/12/3364412_image2_1.JPG",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   }
+  ],
+  "from": "한옥마을",
+  "to": "한 바퀴",
+  "scene": "jeongdong",
+  "trip": {
+   "companion": "friend",
+   "tastes": [
+    "food"
+   ]
+  }
+ },
+ {
+  "id": "pkg-seongsu",
+  "theme": "연인과, 카페",
+  "text": "성수역에서 내려서 서울숲까지 걸어가요",
+  "title": "성수역에서 서울숲까지 카페 산책",
+  "intro": "성수역부터 서울숲까지, 연인과 함께 느긋하게 걸어보는 카페 여행이에요.",
+  "spots": [
+   {
+    "id": "tour-2835889",
+    "name": "어니언 성수",
+    "category": "카페",
+    "description": "성수역 2번 출구 앞 카페거리 초입에 자리한 어니언 성수에서 산책을 시작해요.",
+    "address": "서울특별시 성동구 아차산로9길 8 (성수동2가)",
+    "lat": 37.5447860248,
+    "lng": 127.0581189716,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/78/2835878_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2899749",
+    "name": "성수노루",
+    "category": "식당",
+    "description": "직원들이 직접 구워주는 한우곱창집 성수노루에서 따뜻한 식사를 나눠요.",
+    "address": "서울특별시 성동구 아차산로 110 (성수동2가)",
+    "lat": 37.5441874135,
+    "lng": 127.0561573963,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/27/3486627_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2650231",
+    "name": "성수동 수제화거리",
+    "category": "명소",
+    "description": "국내 최대 수제화 산업 지역인 성수동 수제화거리를 함께 거닐어요.",
+    "address": "서울특별시 성동구 성수동2가",
+    "lat": 37.5444,
+    "lng": 127.0572,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/88/4095788_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-2745602",
+    "name": "에스팩토리",
+    "category": "문화",
+    "description": "공장과 창작 공간이 어우러진 복합문화공간 에스팩토리에서 여유를 느껴요.",
+    "address": "서울특별시 성동구 연무장15길 11 (성수동2가)",
+    "lat": 37.5422548452,
+    "lng": 127.0594663901,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/68/3584568_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-2895139",
+    "name": "라프레플루트",
+    "category": "카페",
+    "description": "뚝섬역 8번 출구 성수중학교 근처 라프레플루트에서 커피 한 잔을 마셔요.",
+    "address": "서울특별시 성동구 서울숲2길 8-8 (성수동1가)",
+    "lat": 37.5472524943,
+    "lng": 127.0394433863,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/38/2894938_image2_1.JPG",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   }
+  ],
+  "from": "성수역",
+  "to": "서울숲",
+  "scene": "yeonnam",
+  "trip": {
+   "companion": "couple",
+   "tastes": [
+    "cafe"
+   ]
+  }
+ },
+ {
+  "id": "pkg-aewol",
+  "theme": "자연·공원",
+  "text": "제주 애월에서 협재까지",
+  "title": "애월에서 협재까지 자연 산책",
+  "intro": "제주 바다와 정원을 천천히 거닐어요.",
+  "spots": [
+   {
+    "id": "tour-2851674",
+    "name": "마틸다",
+    "category": "카페",
+    "description": "애월도서관 바닷가 방향에 자리한 LP 카페에서 음악과 함께 쉬어요.",
+    "address": "제주특별자치도 제주시 애월읍 고내1길 33",
+    "lat": 33.4657001366,
+    "lng": 126.3342729858,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/49/2851649_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2791433",
+    "name": "고내포구",
+    "category": "명소",
+    "description": "애월읍 해안도로를 따라 만나는 작은 포구에서 에메랄드빛 바다를 바라봐요.",
+    "address": "제주특별자치도 제주시 애월읍 고내리 1111-4",
+    "lat": 33.4670277639,
+    "lng": 126.3379034933,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/20/3589220_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-126455",
+    "name": "한림공원",
+    "category": "공원",
+    "description": "10만여 평 황무지를 일군 공원을 천천히 거닐어요.",
+    "address": "제주특별자치도 제주시 한림읍 한림로 300",
+    "lat": 33.3886353694,
+    "lng": 126.2415447847,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/83/3553983_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-127860",
+    "name": "금능석물원",
+    "category": "공원",
+    "description": "제주 석물의 진수를 감상할 수 있는 공간에서 돌의 아름다움을 느껴요.",
+    "address": "제주특별자치도 제주시 한림읍 한림로 176",
+    "lat": 33.3854605055,
+    "lng": 126.2267379009,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/73/3053373_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2904992",
+    "name": "오만정성 제주협재점",
+    "category": "식당",
+    "description": "협재리 일주서로변 한식당에서 여행의 여운을 담아 식사해요.",
+    "address": "제주특별자치도 제주시 일주서로 5083",
+    "lat": 33.3890493505,
+    "lng": 126.2504411696,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/88/2904988_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   }
+  ],
+  "from": "제주 애월",
+  "to": "협재",
+  "scene": "jeongdong",
+  "trip": {
+   "tastes": [
+    "park"
+   ]
+  }
+ },
+ {
+  "id": "pkg-gwangalli",
+  "theme": "혼자",
+  "text": "부산 광안리 해수욕장",
+  "title": "광안리 혼자 걷는 오후",
+  "intro": "광안리 바닷가를 천천히 거닐어요. 혼자만의 시간을 채우는 조용한 하루예요.",
+  "spots": [
+   {
+    "id": "tour-135262",
+    "name": "자연활어 수정궁",
+    "category": "식당",
+    "description": "신선한 해산물 전문 음식점에서 바다 내음을 맡아요.",
+    "address": "부산광역시 수영구 민락수변로 25",
+    "lat": 35.1535673345,
+    "lng": 129.124512606,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/69/1866469_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3014437",
+    "name": "민락해변공원",
+    "category": "공원",
+    "description": "광안리해수욕장 민락동 해안가 가장자리에 자리한 공원에서 바람을 쐬어요.",
+    "address": "부산광역시 수영구 민락동",
+    "lat": 35.155361,
+    "lng": 129.123391,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/62/3014362_image2_1.JPG",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-127925",
+    "name": "광안리해변 테마거리",
+    "category": "명소",
+    "description": "광안리 해수욕장 근처 거리를 느긋하게 걸어봐요.",
+    "address": "부산광역시 수영구 민락동",
+    "lat": 35.1551254393,
+    "lng": 129.1221072313,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/42/3071042_image2_1.JPG",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-3545910",
+    "name": "아크앤북 광안리",
+    "category": "문화",
+    "description": "광안 포디움프레스티지 지하 3층 복합문화 서점에서 책을 펼쳐요.",
+    "address": "부산광역시 수영구 광남로 96 (광안동, 광안 포디움프레스티지 1)",
+    "lat": 35.1504646661,
+    "lng": 129.1150121615,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/86/3545786_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-3014718",
+    "name": "성진활어판매장",
+    "category": "식당",
+    "description": "지상 10층 회 센터 건물 앞에서 바다를 바라봐요.",
+    "address": "부산광역시 수영구 민락동",
+    "lat": 35.15532116949477,
+    "lng": 129.12389680639114,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/93/3014393_image2_1.JPG",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   }
+  ],
+  "from": "광안리 해수욕장",
+  "to": "한 바퀴",
+  "scene": "jeongdong",
+  "trip": {
+   "companion": "alone"
+  }
+ },
+ {
+  "id": "pkg-gyeongju",
+  "theme": "아이와, 전시·공연",
+  "text": "경주 황리단길",
+  "title": "황리단길 아이와 전시 나들이",
+  "intro": "아이와 함께 황리단길에서 전시를 보고 따뜻한 시간을 보내요.",
+  "spots": [
+   {
+    "id": "tour-3486762",
+    "name": "오아르미술관",
+    "category": "문화",
+    "description": "오늘 만나는 아름다움을 품은 오아르미술관에서 전시를 감상해요.",
+    "address": "경상북도 경주시 금성로 260-6 (노서동)",
+    "lat": 35.840548252,
+    "lng": 129.2076357964,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/66/3488066_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-3453492",
+    "name": "경주중앙도서관",
+    "category": "문화",
+    "description": "1953년 개관한 경주중앙도서관에서 책과 함께 조용히 쉬어요.",
+    "address": "경상북도 경주시 금성로 236 (사정동)",
+    "lat": 35.8385788341,
+    "lng": 129.2072659878,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/71/3453271_image2_1.JPG",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   },
+   {
+    "id": "tour-2838694",
+    "name": "No Words",
+    "category": "카페",
+    "description": "황남동 No Words 카페에서 따뜻한 음료를 마시며 쉬어요.",
+    "address": "경상북도 경주시 태종로 744",
+    "lat": 35.8392545855,
+    "lng": 129.2094880231,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/85/2838685_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2736673",
+    "name": "향화정",
+    "category": "식당",
+    "description": "황리단길 향화정에서 식사하며 여유를 느껴요.",
+    "address": "경상북도 경주시 사정로57번길 17 (사정동)",
+    "lat": 35.8380365863,
+    "lng": 129.2091838791,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/47/2736847_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 3유형)",
+     "canExport": false
+    }
+   },
+   {
+    "id": "tour-2609826",
+    "name": "경주 쌈밥거리",
+    "category": "명소",
+    "description": "경주 쌈밥거리에서 신라의 맛을 담은 식사를 즐겨요.",
+    "address": "경상북도 경주시 계림로 9",
+    "lat": 35.8391657306,
+    "lng": 129.2107101331,
+    "photo": {
+     "url": "https://tong.visitkorea.or.kr/cms/resource/57/4170357_image2_1.jpg",
+     "source": "tourapi",
+     "credit": "한국관광공사 (공공누리 1유형)",
+     "canExport": true
+    }
+   }
+  ],
+  "from": "황리단길",
+  "to": "한 바퀴",
+  "scene": "jeongdong",
+  "trip": {
+   "companion": "family",
+   "tastes": [
+    "culture"
+   ]
+  }
+ }
+]

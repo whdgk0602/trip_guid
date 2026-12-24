@@ -10,6 +10,7 @@ import { CoverImage } from "@/components/SpotPhoto";
 import { container, primaryButton, textButton } from "@/components/ui";
 import { courseSummary } from "@/lib/course";
 import { fetchGallery, type PublicCourse } from "@/lib/galleryClient";
+import type { TripPackage } from "@/lib/packages";
 import { parseTrip, tripQuery, type Trip } from "@/lib/trip";
 import { TripOptions } from "./TripOptions";
 import { isValidRouteInput } from "./validateRouteInput";
@@ -20,7 +21,15 @@ const EXAMPLES = [
   "퇴근길에 성수역에서 내려서 서울숲까지 걸어가요",
 ];
 
-export default function LandingClient({ initialText, initialTrip }: { initialText: string; initialTrip?: Trip }) {
+export default function LandingClient({
+  initialText,
+  initialTrip,
+  packages,
+}: {
+  initialText: string;
+  initialTrip?: Trip;
+  packages: TripPackage[];
+}) {
   const router = useRouter();
   const [value, setValue] = useState(initialText);
   const [trip, setTrip] = useState<Trip>(initialTrip ?? {});
@@ -112,6 +121,19 @@ export default function LandingClient({ initialText, initialTrip }: { initialTex
 
           {/* 시안의 예시 사진 자리. 쓸 수 있는 사진이 생기기 전까지 공용 이미지를 쓴다 */}
           <CoverImage className="hidden h-[520px] min-w-0 flex-1 rounded-[10px] lg:block" />
+        </section>
+
+        <section className="mx-auto w-full max-w-[1168px] pt-12 lg:px-6 lg:pt-[88px]">
+          <h2 className="px-5 text-section font-semibold tracking-[-0.02em] lg:px-0 lg:text-section-lg">바로 떠나는 하루 여행</h2>
+          <ul className="flex gap-3 overflow-x-auto px-5 pt-3 pb-1 lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:px-0 lg:pt-[18px]">
+            {packages.map((p) => (
+              <li key={p.id} className="w-[216px] shrink-0 lg:w-auto">
+                <Link href={`/course/${p.id}`} className="block no-underline">
+                  <CourseCard title={p.title} summary={p.theme} spots={p.spots} imageClass="h-[150px]" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {preview.length > 0 && (

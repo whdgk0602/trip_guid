@@ -9,12 +9,14 @@ import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { SiteHeader } from "@/components/SiteHeader";
 import { primaryButton } from "@/components/ui";
 import { coverPhoto, routeLabel, splitTitle, toCardCourse } from "@/lib/course";
+import { findPackage } from "@/lib/packages";
 import { getPublicCourse } from "@/lib/server/gallery";
+import { tripQuery } from "@/lib/trip";
 
 /** 비공개로 바꾸거나 지우면 링크도 바로 닫혀야 해서 미리 만들어 두지 않는다 */
 export const dynamic = "force-dynamic";
 
-const loadCourse = cache((id: string) => getPublicCourse(getStore(), id));
+const loadCourse = cache(async (id: string) => findPackage(id) ?? (await getPublicCourse(getStore(), id)));
 
 export async function generateMetadata({ params }: PageProps<"/course/[id]">): Promise<Metadata> {
   const course = await loadCourse((await params).id);
@@ -37,6 +39,7 @@ export default async function SharedCoursePage({ params }: PageProps<"/course/[i
   const course = await loadCourse((await params).id);
   if (!course) notFound();
   const { from, to } = toCardCourse(course);
+  const pack = findPackage(course.id);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -57,8 +60,8 @@ export default async function SharedCoursePage({ params }: PageProps<"/course/[i
         <CourseBody spots={course.spots} trip={course.trip} />
         <div className="mt-9 flex flex-col gap-2 lg:flex-row">
           <ShareLinkButton id={course.id} title={course.title} className="lg:flex-1" />
-          <Link href="/" className={`${primaryButton} lg:flex-1`}>
-            나도 여행 만들기
+          <Link href={pack ? `/?${tripQuery(pack.text, pack.trip)}` : "/"} className={`${primaryButton} lg:flex-1`}>
+            {pack ? "내 조건으로 바꿔 만들기" : "나도 여행 만들기"}
           </Link>
         </div>
       </main>

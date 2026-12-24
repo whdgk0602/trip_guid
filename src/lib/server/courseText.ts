@@ -47,7 +47,7 @@ export function buildCourseTextMessages(places: RoutePoint[], spots: Spot[], tri
 
   return [
     { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: `여행지: ${route}${wishes && `\n여행 조건: ${wishes}`}\n\n장소:\n${spotLines}` },
+    { role: "user", content: `여행지: ${route}${wishes && `\n여행 조건(분위기 참고): ${wishes}`}\n\n장소 ${spots.length}곳 — 조건과 상관없이 모두 설명할 것:\n${spotLines}` },
   ];
 }
 
