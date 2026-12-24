@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { isSceneKey, isTourSpot, type CourseMeta, type SpotPhoto } from "@/lib/course";
 import { parseTrip } from "@/lib/trip";
 import type { Spot } from "./buildCourse";
-import { verifyCourse } from "./courseSignature";
+import { verifyCourse, type SignableCourse } from "./courseSignature";
 import type { GalleryRecord, GalleryStore } from "./galleryStore";
 
 export const GALLERY_PAGE_SIZE = 50;
@@ -98,6 +98,19 @@ function toMeta(course: Record<string, unknown>): CourseMeta | null {
   return meta;
 }
 
+/** 밖에서 돌아온 코스를 검사해 우리 서버가 서명한 것만 돌려준다 */
+export function readSignedCourse(value: unknown, signature: unknown, secret: string): SignableCourse {
+  const course = value && typeof value === "object" ? (value as Record<string, unknown>) : null;
+  const spots = toSpots(course?.spots);
+  const meta = course ? toMeta(course) : null;
+  if (!meta || !isText(course?.title, 60) || !isText(course?.intro) || !spots || typeof signature !== "string") {
+    throw new GalleryError("INVALID");
+  }
+  const signed = { title: course.title as string, intro: course.intro as string, spots, ...meta };
+  if (!verifyCourse(signed, signature, secret)) throw new GalleryError("BAD_SIGNATURE");
+  return signed;
+}
+
 export type PublishInput = {
   id: unknown;
   ownerId: unknown;
@@ -118,27 +131,15 @@ export async function publishCourse(
   now: Date = new Date(),
 ): Promise<PublicCourse> {
   const course = input.course as Record<string, unknown> | null;
-  const spots = toSpots(course?.spots);
-  const meta = course ? toMeta(course) : null;
   if (
-    !meta ||
     typeof input.id !== "string" ||
     !UUID.test(input.id) ||
     typeof input.ownerId !== "string" ||
-    !UUID.test(input.ownerId) ||
-    !isText(course?.title, 60) ||
-    !isText(course?.intro) ||
-    !spots ||
-    typeof input.signature !== "string"
+    !UUID.test(input.ownerId)
   ) {
     throw new GalleryError("INVALID");
   }
-
-  const title = course.title as string;
-  const intro = course.intro as string;
-  if (!verifyCourse({ title, intro, spots, ...meta }, input.signature, secret)) {
-    throw new GalleryError("BAD_SIGNATURE");
-  }
+  const { title, intro, spots, ...meta } = readSignedCourse(course, input.signature, secret);
 
   const ownerHash = hashOwner(input.ownerId);
   const existing = await store.get(input.id);

@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
-import { TOUR_ID_PREFIX } from "@/lib/course";
-import type { SpotDetail } from "@/lib/spotDetail";
+import { TOUR_ID_PREFIX, type Spot } from "@/lib/course";
+import { firstSentence, type SpotDetail } from "@/lib/spotDetail";
 import { UpstreamError } from "./llm";
 import { fetchFestivals, fetchSpotDetail } from "./tourapi";
 
@@ -26,3 +26,13 @@ export async function loadSpotDetail(spotId: string): Promise<SpotDetail | null>
 export const loadFestivals = unstable_cache((today: string) => fetchFestivals(today, { apiKey: apiKey() }), ["festivals-v1"], {
   revalidate: DAY,
 });
+
+/** 장소 설명의 바탕을 관광공사 소개글 첫 문장으로 채운다. 늦거나 실패하면 기본 문장 그대로 */
+const DETAIL_BUDGET_MS = 4_000;
+
+export async function describeSpot(spot: Spot): Promise<Spot> {
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), DETAIL_BUDGET_MS));
+  const detail = await Promise.race([loadSpotDetail(spot.id), timeout]).catch(() => null);
+  const lead = detail && firstSentence(detail.overview);
+  return lead ? { ...spot, description: lead } : spot;
+}

@@ -12,8 +12,7 @@ import { geocodePlace } from "@/lib/server/kakao";
 import { parseModelList, UpstreamError } from "@/lib/server/llm";
 import { resolveRoutePlaces } from "@/lib/server/resolveRoutePlaces";
 import { plainPlaceNames, ruleBasedPlaceNames } from "@/lib/server/ruleBasedPlaceNames";
-import { loadSpotDetail } from "@/lib/server/tourCache";
-import { firstSentence } from "@/lib/spotDetail";
+import { describeSpot } from "@/lib/server/tourCache";
 import type { Trip } from "@/lib/trip";
 import { createTourSearch } from "@/lib/server/tourapi";
 import { createGenerateHandler } from "./handler";
@@ -69,16 +68,6 @@ const cachedCourseText = unstable_cache(
   { revalidate: EXTRACT_CACHE_SECONDS },
 );
 
-/** 장소 설명의 바탕을 관광공사 소개글 첫 문장으로 채운다. 늦거나 실패하면 기본 문장 그대로 */
-const DETAIL_BUDGET_MS = 4_000;
-
-async function describe(spot: Spot): Promise<Spot> {
-  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), DETAIL_BUDGET_MS));
-  const detail = await Promise.race([loadSpotDetail(spot.id), timeout]).catch(() => null);
-  const lead = detail && firstSentence(detail.overview);
-  return lead ? { ...spot, description: lead } : spot;
-}
-
 function writeCourse(places: RoutePoint[], spots: Spot[], trip?: Trip): Promise<Course> {
   if (!process.env.OPENROUTER_API_KEY) {
     return Promise.resolve(composeCourse(places, spots, null, trip));
@@ -108,7 +97,7 @@ export const POST = createGenerateHandler({
   buildSpots: async (places, count, seen, trip) => {
     const search = createTourSearch({ apiKey: requireEnv("TOURAPI_KEY") });
     const spots = await buildSpots(places, count, { search, seen, tastes: trip?.tastes });
-    return Promise.all(spots.map(describe));
+    return Promise.all(spots.map(describeSpot));
   },
   writeCourse,
   sign: (course) => {

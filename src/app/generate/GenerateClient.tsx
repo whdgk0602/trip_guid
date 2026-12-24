@@ -37,6 +37,8 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
   const [saved, setSaved] = useState(false);
   const [tier, setTier] = useState<Tier>("free");
   const [errorCode, setErrorCode] = useState<GenerateErrorCode | null>(null);
+  const [swapping, setSwapping] = useState<string | null>(null);
+  const [swapFailed, setSwapFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   /** 이미 보여준 스팟 — "다시 만들기"에서 다른 곳을 고르게 서버에 알린다 */
   const seenRef = useRef<string[]>([]);
@@ -75,11 +77,31 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
     };
   }, [text, trip, attempt]);
 
+  async function handleSwap(spotId: string) {
+    if (!course) return;
+    setSwapping(spotId);
+    setSwapFailed(null);
+    const { signature, requestedSpotCount, ...rest } = course;
+    try {
+      const response = await fetch("/api/routes/swap", {
+        method: "POST",
+        body: JSON.stringify({ course: rest, signature, spotId, seen: seenRef.current }),
+      });
+      if (!response.ok) throw new Error("swap failed");
+      setCourse({ ...((await response.json()) as GenerateResponse), requestedSpotCount });
+      seenRef.current = [...new Set([...seenRef.current, spotId])];
+    } catch {
+      setSwapFailed(spotId);
+    }
+    setSwapping(null);
+  }
+
   function handleRetry() {
     if (course) seenRef.current = [...new Set([...seenRef.current, ...course.spots.map((s) => s.id)])];
     setErrorCode(null);
     setCourse(null);
     setSaved(false);
+    setSwapFailed(null);
     setElapsed(0);
     setAttempt((n) => n + 1);
   }
@@ -159,7 +181,7 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
     <button
       type="button"
       onClick={(e) => openModal("save", e.currentTarget)}
-      disabled={saved}
+      disabled={saved || swapping !== null}
       className={`${primaryButton} ${className}`}
     >
       <Icon name={saved ? "check" : "save"} />
@@ -177,7 +199,7 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
     </button>
   );
   const retryButton = (
-    <button type="button" onClick={handleRetry} className={textButton}>
+    <button type="button" onClick={handleRetry} disabled={swapping !== null} className={textButton}>
       <Icon name="again" size={16} />
       다시 만들기
     </button>
@@ -209,7 +231,12 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
         <div className="px-5 pt-7 lg:mt-11 lg:flex lg:items-start lg:justify-between lg:gap-20 lg:p-0">
           <div className="min-w-0 lg:max-w-[640px] lg:flex-1">
             {isFew && <p className={`${noteBox} mb-[22px]`}>주변 장소가 적어 {course.spots.length}개만 담았어요</p>}
-            <CourseBody spots={course.spots} trip={course.trip} />
+            <CourseBody
+              spots={course.spots}
+              trip={course.trip}
+              // 저장한 뒤에는 저장본과 달라지지 않게 바꾸기를 숨긴다
+              swap={saved ? undefined : { busyId: swapping, failedId: swapFailed, onSwap: handleSwap }}
+            />
           </div>
 
           <aside className="sticky top-6 hidden w-[320px] shrink-0 rounded-panel border border-line px-[22px] pt-[22px] pb-3 lg:block">

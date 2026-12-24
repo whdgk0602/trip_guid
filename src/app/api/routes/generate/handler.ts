@@ -37,7 +37,7 @@ export type GenerateErrorCode =
 
 const MAX_SEEN = 100;
 
-function toSeenIds(value: unknown): string[] {
+export function toSeenIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value
     .filter((id): id is string => typeof id === "string" && id.startsWith(TOUR_ID_PREFIX) && id.length <= 64)

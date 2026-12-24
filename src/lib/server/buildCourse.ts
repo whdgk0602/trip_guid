@@ -38,7 +38,7 @@ export function templateCourseText(places: RoutePoint[], trip?: Trip): { title: 
   };
 }
 
-function toSpot(candidate: Candidate, anchors: GeoPlace[]): Spot {
+export function toSpot(candidate: Candidate, anchors: GeoPlace[]): Spot {
   const label = SPOT_SOURCES.find((s) => s.key === candidate.sourceKey)?.label ?? "";
   const anchor = anchors[candidate.anchorIndex]?.query ?? "";
   return {
