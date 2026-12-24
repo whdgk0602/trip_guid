@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { plainPlaceNames, ruleBasedPlaceNames } from "./ruleBasedPlaceNames";
+import { joinSplitNames, plainPlaceNames, ruleBasedPlaceNames } from "./ruleBasedPlaceNames";
 
 describe("ruleBasedPlaceNames", () => {
   test.each([
@@ -54,4 +54,9 @@ describe("plainPlaceNames", () => {
     "leaves to the sentence reader: %s",
     (text) => expect(plainPlaceNames(text)).toBeNull(),
   );
+});
+
+test("joinSplitNames keeps the fortress apart from the two cities", () => {
+  expect(joinSplitNames("수원 화성 산책")).toBe("수원화성 산책");
+  expect(joinSplitNames("수원 화성시")).toBe("수원 화성시");
 });

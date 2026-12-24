@@ -54,6 +54,11 @@ function toPlaceName(token: string): string | null {
   return named && !STOP_WORDS.has(stem) && !NOT_A_SPOT.test(stem) ? stem : null;
 }
 
+/** 띄어 쓴 "수원 화성"이 수원시와 화성시 두 곳으로 읽히지 않게 붙인다 */
+export function joinSplitNames(text: string): string {
+  return text.replace(/수원\s+화성(?!시|\s*행궁)/g, "수원화성");
+}
+
 /** 지명 뒤에 붙여도 뜻이 같은 말 ("전주 여행", "성수동 카페") */
 const TRIP_WORDS = /^(여행|당일치기|산책|나들이|데이트|드라이브|맛집|카페|투어|코스|구경|근처|주변)$/;
 const SENTENCE_ENDING = /(에서|까지|부터|에|고|요|다|가는|걷는|지나는|들러|들렀다가)$/;

@@ -11,7 +11,7 @@ import { extractPlaceNames, extractWithFallback } from "@/lib/server/extractPlac
 import { geocodePlace } from "@/lib/server/kakao";
 import { parseModelList, UpstreamError } from "@/lib/server/llm";
 import { resolveRoutePlaces } from "@/lib/server/resolveRoutePlaces";
-import { plainPlaceNames, ruleBasedPlaceNames } from "@/lib/server/ruleBasedPlaceNames";
+import { joinSplitNames, plainPlaceNames, ruleBasedPlaceNames } from "@/lib/server/ruleBasedPlaceNames";
 import { describeSpot } from "@/lib/server/tourCache";
 import type { Trip } from "@/lib/trip";
 import { createTourSearch } from "@/lib/server/tourapi";
@@ -52,7 +52,7 @@ const cachedLlmExtract = unstable_cache(
  * 같은 경로·같은 스팟 조합의 코스 텍스트 재사용 (NFR-5). 인자(places, spots)가 캐시 키에 포함되고,
  * 형식이 안 맞는 응답은 generateCourseText가 throw하므로 캐시되지 않는다.
  * 인자에 카카오 응답이 섞이면 캐시에 저장되므로 지명(query)만 받는다.
- * 프롬프트를 바꾸면 키 버전을 올릴 것 (v6: 취향과 다른 장소도 빠짐없이 설명, 2026-12-24).
+ * 프롬프트를 바꾸면 키 버전을 올릴 것 (v8: 장소를 정의하는 문장 대신 하는 일로, 2026-12-24).
  */
 const cachedCourseText = unstable_cache(
   async (places: RoutePoint[], spots: Spot[], trip?: Trip) =>
@@ -64,7 +64,7 @@ const cachedCourseText = unstable_cache(
       timeoutMs: 10_000,
       budgetMs: COURSE_TEXT_BUDGET_MS,
     }, trip),
-  ["course-text-v6"],
+  ["course-text-v8"],
   { revalidate: EXTRACT_CACHE_SECONDS },
 );
 
@@ -76,7 +76,7 @@ function writeCourse(places: RoutePoint[], spots: Spot[], trip?: Trip): Promise<
 }
 
 function extract(text: string): Promise<string[]> {
-  const normalized = text.replace(/\s+/g, " ").trim();
+  const normalized = joinSplitNames(text.replace(/\s+/g, " ").trim());
   const plain = plainPlaceNames(normalized);
   if (plain) return Promise.resolve(plain);
   // 키가 없으면(로컬에서 의도적으로 비운 경우 등) LLM을 건너뛰고 규칙 기반만 사용

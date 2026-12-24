@@ -116,6 +116,16 @@ describe("buildSpots", () => {
     expect(spots.filter((s) => s.category === "공원")).toHaveLength(2);
   });
 
+  test("keeps the named destination, but not a named cafe", async () => {
+    const [cafe, garden] = candidates(2);
+    const found = [
+      { ...cafe, name: "동네카페", sourceKey: "cafe" },
+      { ...garden, name: "국가정원", sourceKey: "park" },
+    ];
+    const spots = await buildSpots([place("동네카페"), place("국가정원")], 5, { search: async () => found });
+    expect(spots.map((s) => s.name)).toEqual(["국가정원"]);
+  });
+
   test("offers different places when some were already shown", async () => {
     const search = vi.fn(async () => [...candidates(5), ...candidates(5).map((c) => ({ ...c, id: `new-${c.id}` }))]);
 

@@ -6,11 +6,12 @@ import { useEffect, useState } from "react";
 import { CourseCard } from "@/components/CourseCard";
 import { SceneStrip } from "@/components/SceneStrip";
 import { SiteHeader } from "@/components/SiteHeader";
+import { FilterTabs } from "@/components/FilterTabs";
 import { CoverImage } from "@/components/SpotPhoto";
 import { container, primaryButton, textButton } from "@/components/ui";
 import { courseSummary } from "@/lib/course";
 import { fetchGallery, type PublicCourse } from "@/lib/galleryClient";
-import type { TripPackage } from "@/lib/packages";
+import { PACKAGE_TABS, type TripPackage } from "@/lib/packages";
 import { parseTrip, tripQuery, type Trip } from "@/lib/trip";
 import { TripOptions } from "./TripOptions";
 import { isValidRouteInput } from "./validateRouteInput";
@@ -34,6 +35,7 @@ export default function LandingClient({
   const [value, setValue] = useState(initialText);
   const [trip, setTrip] = useState<Trip>(initialTrip ?? {});
   const [error, setError] = useState(false);
+  const [tab, setTab] = useState<(typeof PACKAGE_TABS)[number][0]>("alone");
   const [preview, setPreview] = useState<PublicCourse[]>([]);
 
   useEffect(() => {
@@ -125,11 +127,14 @@ export default function LandingClient({
 
         <section className="mx-auto w-full max-w-[1168px] pt-12 lg:px-6 lg:pt-[88px]">
           <h2 className="px-5 text-section font-semibold tracking-[-0.02em] lg:px-0 lg:text-section-lg">바로 떠나는 하루 여행</h2>
-          <ul className="flex gap-3 overflow-x-auto px-5 pt-3 pb-1 lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:px-0 lg:pt-[18px]">
-            {packages.map((p) => (
+          <div className="mt-1 px-5 lg:px-0">
+            <FilterTabs label="누구와 떠나는 여행" options={PACKAGE_TABS} value={tab} onChange={setTab} />
+          </div>
+          <ul className="flex gap-3 overflow-x-auto px-5 pt-3 pb-1 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pt-[18px]">
+            {packages.filter((p) => p.trip?.companion === tab).map((p) => (
               <li key={p.id} className="w-[216px] shrink-0 lg:w-auto">
                 <Link href={`/course/${p.id}`} className="block no-underline">
-                  <CourseCard title={p.title} summary={p.theme} spots={p.spots} imageClass="h-[150px]" />
+                  <CourseCard title={p.title} summary={p.theme} spots={p.spots} imageClass="h-[150px] lg:h-[220px]" />
                 </Link>
               </li>
             ))}

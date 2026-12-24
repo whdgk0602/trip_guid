@@ -3,7 +3,7 @@ export const COMPANIONS = [
   ["alone", "혼자"],
   ["friend", "친구와"],
   ["couple", "연인과"],
-  ["family", "아이와"],
+  ["family", "가족과"],
 ] as const;
 
 /** 취향 키는 추천 종류(curateSpots.ts의 SPOT_SOURCES)와 같다 */

@@ -27,12 +27,14 @@ export const loadFestivals = unstable_cache((today: string) => fetchFestivals(to
   revalidate: DAY,
 });
 
-/** 장소 설명의 바탕을 관광공사 소개글 첫 문장으로 채운다. 늦거나 실패하면 기본 문장 그대로 */
+/** 장소 설명의 바탕을 관광공사 소개글 첫 문장으로 채우고, 없는 사진을 보탠다. 늦거나 실패하면 기본 문장 그대로 */
 const DETAIL_BUDGET_MS = 4_000;
 
 export async function describeSpot(spot: Spot): Promise<Spot> {
   const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), DETAIL_BUDGET_MS));
   const detail = await Promise.race([loadSpotDetail(spot.id), timeout]).catch(() => null);
   const lead = detail && firstSentence(detail.overview);
-  return lead ? { ...spot, description: lead } : spot;
+  // 목록에 대표 사진이 없는 곳도 상세에는 사진이 있을 수 있다. 자를 수 있는 사진을 먼저 쓴다
+  const photo = spot.photo ?? detail?.photos.find((p) => p.canExport) ?? detail?.photos[0];
+  return { ...spot, ...(lead && { description: lead }), ...(photo && { photo }) };
 }

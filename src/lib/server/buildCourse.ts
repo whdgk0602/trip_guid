@@ -63,7 +63,7 @@ export async function buildSpots(
   { search, seen = [], tastes = [] }: { search: SearchNearby; seen?: string[]; tastes?: string[] },
 ): Promise<Spot[]> {
   const anchors = pickAnchors(places);
-  // 경로 지명 자체(예: "망리단길")가 스팟으로 다시 나오지 않게
+  // 적은 곳이 카페·식당이면 다시 추천하지 않는다. 공원·명소·문화시설은 그 여행의 목적지이므로 남긴다
   const anchorNames = new Set(places.flatMap((p) => [p.name, p.query]));
 
   const shown = new Set(seen);
@@ -81,7 +81,9 @@ export async function buildSpots(
   const candidates: Candidate[] = [];
   for (const radius of SEARCH_RADII_M) {
     // 넓힌 반경에서 새로 나온 곳은 뒤에 붙인다 — 가까운 곳이 먼저 뽑히게 (중복은 selectSpots가 거른다)
-    candidates.push(...(await search(anchors, radius)).filter((c) => !anchorNames.has(c.name)));
+    candidates.push(...(await search(anchors, radius)).filter(
+      (c) => !anchorNames.has(c.name) || !["cafe", "food"].includes(c.sourceKey),
+    ));
     const fresh = candidates.filter((c) => !shown.has(c.id));
     best = selectSpots(fresh, count, plan);
     // 한 지점에서만 다 채워지면 코스가 그쪽에 몰리므로, 모든 지점에서 후보가 나올 때까지 넓힌다
