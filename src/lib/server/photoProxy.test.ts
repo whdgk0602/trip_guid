@@ -11,6 +11,11 @@ describe("fetchTourPhoto", () => {
     expect(res.headers.get("content-type")).toBe("image/jpeg");
   });
 
+  test("relays photos from the second photo folder", async () => {
+    const fetchFn = vi.fn(async () => new Response("img", { headers: { "content-type": "image/jpeg" } }));
+    expect((await fetchTourPhoto(url.replace("/resource/", "/resource_photo/"), fetchFn)).status).toBe(200);
+  });
+
   test("refuses every other address without fetching it", async () => {
     const fetchFn = vi.fn();
     for (const src of [

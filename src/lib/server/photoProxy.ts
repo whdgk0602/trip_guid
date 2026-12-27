@@ -1,7 +1,7 @@
 import type { FetchFn } from "./llm";
 
 /** 관광공사 사진 서버의 사진 파일만. 아무 주소나 대신 불러오는 통로가 되지 않게 형식을 고정한다 */
-const TOUR_PHOTO = /^https:\/\/tong\.visitkorea\.or\.kr\/cms\/resource\/[\w/.-]+\.(?:jpe?g|png|gif|bmp)$/i;
+const TOUR_PHOTO = /^https:\/\/tong\.visitkorea\.or\.kr\/cms\/resource(?:_photo)?\/[\w/.-]+\.(?:jpe?g|png|gif|bmp)$/i;
 const MAX_BYTES = 10 * 1024 * 1024;
 
 /**

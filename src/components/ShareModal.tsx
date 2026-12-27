@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { FilterTabs } from "./FilterTabs";
 import { Icon } from "./Icon";
 import { Modal, ModalHeader } from "./Modal";
+import { ShareLinkButton } from "./ShareLinkButton";
 import { CARD_SIZE, ShareCard, type Ratio } from "./ShareCard";
 import { primaryButton } from "./ui";
 import type { CardCourse } from "@/lib/course";
@@ -24,10 +25,16 @@ const SAVE_TIMEOUT_MS = 10_000;
 export default function ShareModal({
   course,
   tier,
+  linkId,
+  linkHint,
   onClose,
 }: {
   course: CardCourse;
   tier: Tier;
+  /** 공개된 코스의 id. 있으면 링크도 보낼 수 있다 */
+  linkId?: string | null;
+  /** 아직 링크를 보낼 수 없을 때, 어떻게 하면 되는지 */
+  linkHint?: string;
   onClose: () => void;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -52,11 +59,11 @@ export default function ShareModal({
   }
 
   return (
-    <Modal title="공유 카드" onClose={onClose} wide>
+    <Modal title="공유하기" onClose={onClose} wide>
       <div className="flex flex-col lg:flex-row-reverse">
         <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:px-8 lg:pt-[18px] lg:pb-7">
           <div>
-            <ModalHeader title="공유 카드" onClose={onClose} />
+            <ModalHeader title="공유하기" onClose={onClose} />
             <FilterTabs label="카드 비율" options={RATIOS} value={ratio} onChange={setRatio} />
             <p className="mt-4 hidden text-[15px] leading-[1.65] text-text-sub lg:block">
               인스타그램에 바로 올릴 수 있는 크기로 저장해요.
@@ -89,6 +96,11 @@ export default function ShareModal({
               <Icon name="down" />
               {status === "saving" ? "이미지 만드는 중…" : "이미지 저장"}
             </button>
+            {linkId ? (
+              <ShareLinkButton id={linkId} title={course.title} className="mt-2 w-full" />
+            ) : (
+              linkHint && <p className="mt-3 text-center text-meta text-text-sub">{linkHint}</p>
+            )}
           </div>
         </div>
 

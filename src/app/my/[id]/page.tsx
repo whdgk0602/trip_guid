@@ -229,7 +229,7 @@ export default function CourseDetailPage() {
         className={`${outlineButton} flex-1 px-2!`}
       >
         <Icon name="share" />
-        공유 카드
+        공유하기
       </button>
       {isPublic && <ShareLinkButton id={route.id} title={route.title} className="flex-1 px-2!" />}
     </div>
@@ -254,6 +254,8 @@ export default function CourseDetailPage() {
         <ShareModal
           course={card}
           tier={tier}
+          linkId={isPublic ? route.id : null}
+          linkHint="링크로 보내려면 내 코스 목록에서 공개로 바꿔 주세요."
           onClose={() => {
             setSharing(false);
             focusAfterClose(shareButtonRef.current);
@@ -438,7 +440,7 @@ export default function CourseDetailPage() {
                 className={`${primaryButton} flex-[1.5] px-2! lg:flex-1`}
               >
                 <Icon name="share" />
-                공유 카드
+                공유하기
               </button>
             </div>
           )}

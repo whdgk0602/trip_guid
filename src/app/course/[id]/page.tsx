@@ -65,7 +65,9 @@ export default async function SharedCoursePage({ params }: PageProps<"/course/[i
             </span>
           ))}
         </h1>
-        <p className="mt-3 mb-8 text-body text-text-sub">{course.intro}</p>
+        <p className="mt-3 text-body text-text-sub">{course.intro}</p>
+        {/* 긴 화면 맨 아래까지 내리지 않아도 보낼 수 있게 위에도 둔다 */}
+        <ShareLinkButton id={course.id} title={course.title} className="mt-5 mb-8 w-full lg:w-auto" />
         <CourseBody spots={course.spots} trip={course.trip} />
         {pack && <SavePackageButton course={toSavable(pack)} className="mt-9" />}
         <div className={`${pack ? "mt-2" : "mt-9"} flex flex-col gap-2 lg:flex-row`}>

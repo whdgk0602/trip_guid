@@ -37,6 +37,8 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
   const [course, setCourse] = useState<GenerateResponse | null>(null);
   const [modal, setModal] = useState<"save" | "share" | null>(null);
   const [saved, setSaved] = useState(false);
+  /** 갤러리에 올라가 링크를 보낼 수 있게 된 코스 id */
+  const [publicId, setPublicId] = useState<string | null>(null);
   const [tier, setTier] = useState<Tier>("free");
   const [errorCode, setErrorCode] = useState<GenerateErrorCode | null>(null);
   const [swapping, setSwapping] = useState<string | null>(null);
@@ -103,13 +105,15 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
     setErrorCode(null);
     setCourse(null);
     setSaved(false);
+    setPublicId(null);
     setSwapFailed(null);
     setElapsed(0);
     setAttempt((n) => n + 1);
   }
 
-  function handleSave(visibility: Visibility) {
-    if (!course) return;
+  /** 공개로 저장해 갤러리에 올라갔으면 코스 id, 아니면 null */
+  async function handleSave(visibility: Visibility): Promise<string | null> {
+    if (!course) return null;
     const anonymousId = getOrCreateAnonymousId(localStorage);
     const existing = loadSavedRoutes(localStorage, anonymousId);
     // 보여줄 코스와 서명 대상만 저장한다
@@ -117,10 +121,12 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
     const updated = addSavedRoute(existing, { title, intro, spots, signature, from, to, scene, trip: savedTrip }, visibility);
     persistSavedRoutes(localStorage, anonymousId, updated);
     setSaved(true);
-    if (visibility === "public") {
-      // 실패해도 로컬 저장은 유지 — 마이페이지 방문 시 다시 동기화됨
-      void publishToGallery(updated[updated.length - 1], anonymousId);
-    }
+    if (visibility !== "public") return null;
+    // 실패해도 로컬 저장은 유지 — 마이페이지 방문 시 다시 동기화됨
+    const route = updated[updated.length - 1];
+    if (!(await publishToGallery(route, anonymousId))) return null;
+    setPublicId(route.id);
+    return route.id;
   }
 
   function openModal(kind: "save" | "share", opener: HTMLButtonElement) {
@@ -197,7 +203,7 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
       className={`${outlineButton} ${className}`}
     >
       <Icon name="share" />
-      공유 카드
+      공유하기
     </button>
   );
   const retryButton = (
@@ -211,8 +217,20 @@ export default function GenerateClient({ text, trip }: { text: string; trip?: Tr
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
 
-      {modal === "save" && <SaveModal onSave={handleSave} onClose={closeModal} />}
-      {modal === "share" && <ShareModal course={card} tier={tier} onClose={closeModal} />}
+      {modal === "save" && <SaveModal title={course.title} onSave={handleSave} onClose={closeModal} />}
+      {modal === "share" && (
+        <ShareModal
+          course={card}
+          tier={tier}
+          linkId={publicId}
+          linkHint={
+            saved
+              ? "링크로 보내려면 내 코스에서 공개로 바꿔 주세요."
+              : "링크로 보내려면 먼저 공개로 저장해 주세요."
+          }
+          onClose={closeModal}
+        />
+      )}
 
       <main className="mx-auto w-full max-w-[1168px] flex-1 lg:px-6 lg:pt-9 lg:pb-[72px]">
         <CourseCover spots={course.spots} className="lg:rounded-panel" />
