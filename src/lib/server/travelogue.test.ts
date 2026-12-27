@@ -36,7 +36,7 @@ describe("toTravelogueInput", () => {
       checkins: [{ spotId: "a", note: "" }, { spotId: "b" }],
     });
     expect(input?.stops.map((s) => s.note)).toEqual(["", ""]);
-    expect(buildTravelogueMessages(input!)[1].content).toContain("(메모 없음)");
+    expect(buildTravelogueMessages(input!).at(-1)!.content).toContain("(메모 없음)");
   });
 
   test("requires every spot to be checked in", () => {
@@ -61,12 +61,14 @@ describe("toTravelogueInput", () => {
 
 describe("buildTravelogueMessages", () => {
   test("lists stops in order with the user's notes quoted", () => {
-    const [system, user] = buildTravelogueMessages(toTravelogueInput(body)!);
+    const messages = buildTravelogueMessages(toTravelogueInput(body)!);
+    const system = messages[0];
+    const user = messages[messages.length - 1];
 
     expect(system.content).toMatch(/지어내지 않는다/);
-    expect(user.content).toContain("코스: 느린 오후, 망원에서 강까지");
-    expect(user.content).toContain('1. Uig (카페): "라떼가 따뜻해서 손이 녹았다"');
-    expect(user.content).toContain('2. 망원한강공원 (공원): "노을이 생각보다 길었다"');
+    expect(user.content).toContain("여행: 느린 오후, 망원에서 강까지");
+    expect(user.content).toContain('1. Uig: "라떼가 따뜻해서 손이 녹았다"');
+    expect(user.content).toContain('2. 망원한강공원: "노을이 생각보다 길었다"');
   });
 });
 

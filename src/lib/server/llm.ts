@@ -20,7 +20,7 @@ export class UpstreamError extends Error {
   }
 }
 
-export type ChatMessage = { role: "system" | "user"; content: string };
+export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 export type ChatOptions = {
   apiKey: string;

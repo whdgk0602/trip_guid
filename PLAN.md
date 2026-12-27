@@ -189,6 +189,8 @@ https://trip-guid.vercel.app — GitHub `main` 연동 자동 배포. 이후 API 
 - [x] 3단계: 1박 2일(숙소). 프리미엄 전용이 아니라 누구나 (2026-12-24 결정)
 
 ### 남은 과제
+- [x] AI 여행기 문체 (2026-12-27): 예시 한 쌍을 넣고, 메모 없는 장소와 장소 종류는 AI에 보내지 않음(없던 일을 지어내서)
+- [ ] AI 여행기 문장력: 아직 나열하는 느낌이 남고 가끔 장소 순서가 바뀜. `nemotron-3-ultra`(404)·`glm-5.3`(429)이 다시 응답하면 비교
 PRD의 P0(MVP)와 P2(체크인·AI 여행기)는 모두 운영 반영됨. 선택 개선만 남음:
 - [x] **무료 모델 교체 (2026-12-23)**: apodex 404·ernie 무료판 종료·particle/gemma/glm/intellect 429. 실제 프롬프트로 재측정 → `nemotron-3.5-super-vl`(추출 0.3~0.5s, 코스 2.0~2.4s, 여행기 1.1~1.4s, 메모에 없는 내용 안 지어냄) → `nemotron-3-ultra`(문장 좋음, 코스 4.1s) → `nemotron-3-nano-omni` → particle → gemma-26b. nemotron-3.5-lightning은 여행기에 영어 단어 섞여서 제외, flint·lfm 빈 응답. `.env.local`·`.env.example`·Vercel 3개 환경 반영
 - 무료 모델 상황은 수시로 바뀜 → 주기적으로 모델 순서 재측정
